@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RefugeDénicheur – Refuges et gardiennages pour le ski de randonnée (Alpes du Nord)</title>
+<meta name="description" content="Trouvez un refuge pour votre sortie de ski de randonnée dans les Alpes du Nord : dates de gardiennage, refuges d'hiver, capacités, courses classiques et liens de réservation.">
+<meta name="theme-color" content="#0f172a">
+<meta name="robots" content="index,follow">
+<!-- À renseigner une fois le domaine connu : <link rel="canonical" href="https://VOTRE-DOMAINE/"> -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="RefugeDénicheur">
+<meta property="og:title" content="RefugeDénicheur – Refuges pour le ski de randonnée">
+<meta property="og:description" content="Dates de gardiennage, refuges d'hiver, capacités, courses classiques et réservation : Vanoise, Écrins, Mont-Blanc, Belledonne, Beaufortain…">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%B7%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ---------- Base (remplace Tailwind : aucune dépendance CSS externe) ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body,h1,h2,p,ul,figure{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.45;background:#f1f5f9;color:#1e293b}
+h1,h2{font-size:inherit;font-weight:inherit}
+button,input,select{font:inherit;color:inherit}
+button{background:transparent;cursor:pointer;border:0}
+a{color:inherit;text-decoration:inherit}
+.bg-amber-100{background:#fef3c7}.bg-slate-100{background:#f1f5f9}.bg-slate-50{background:#f8fafc}.bg-slate-900{background:#0f172a}.bg-white{background:#fff}
+.border{border:1px solid #cbd5e1}.border-b{border-bottom:1px solid #e2e8f0}.border-b-2{border-bottom:2px solid transparent}.border-l-4{border-left:4px solid transparent}.border-slate-900{border-color:#0f172a}
+.col-span-2{grid-column:span 2/span 2}.flex{display:flex}.flex-1{flex:1 1 0%}.font-bold{font-weight:700}.font-normal{font-weight:400}.font-semibold{font-weight:600}
+.gap-1{gap:.25rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.grid{display:grid}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.h-fit{height:fit-content}.hidden{display:none}.justify-between{justify-content:space-between}
+.mb-1{margin-bottom:.25rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}
+.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-4{padding:1rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}
+.rounded{border-radius:.25rem}.rounded-lg{border-radius:.5rem}.shadow{box-shadow:0 1px 3px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.08)}.shrink-0{flex-shrink:0}
+.space-y-3>*+*{margin-top:.75rem}.sticky{position:sticky}.top-0{top:0}.z-\[1000\]{z-index:1000}
+.text-amber-600{color:#d97706}.text-amber-900{color:#78350f}.text-blue-600{color:#2563eb}.text-slate-300{color:#cbd5e1}.text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}.text-slate-800{color:#1e293b}.text-white{color:#fff}
+.text-center{text-align:center}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}
+.underline{text-decoration:underline}.w-full{width:100%}.whitespace-nowrap{white-space:nowrap}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@media (min-width:1024px){
+ .lg\:block{display:block}.lg\:grid{display:grid}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .lg\:h-\[calc\(100vh-180px\)\]{height:calc(100vh - 180px)}.lg\:hidden{display:none}.lg\:overflow-y-auto{overflow-y:auto}
+}
+.pin{border-radius:50%;color:#fff;font:700 12px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px #0006}
+#map{position:relative;z-index:0;height:70vh;min-height:320px}
+.dot{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.3rem;vertical-align:-1px}
+details summary{cursor:pointer}
+/* ---------- Correctifs & CSS critique Leaflet (repli si la feuille CDN est bloquée) ---------- */
+.leaflet-container img,.leaflet-container .leaflet-tile{max-width:none!important;max-height:none!important}
+.leaflet-container{background:#dde3e8;font:12px/1.5 system-ui,sans-serif}
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-container{overflow:hidden;position:relative}
+.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow{user-select:none;-webkit-user-drag:none}
+.leaflet-tile{visibility:hidden}.leaflet-tile-loaded{visibility:inherit}
+.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}
+.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}
+.leaflet-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}
+.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}
+.leaflet-right .leaflet-control{float:right}
+.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}
+.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .25s cubic-bezier(0,0,.25,1)}
+.leaflet-zoom-anim .leaflet-tile,.leaflet-pan-anim .leaflet-tile{transition:none}
+.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}
+.leaflet-grab{cursor:grab}.leaflet-dragging .leaflet-grab{cursor:move}.leaflet-interactive{cursor:pointer}
+.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container{pointer-events:none}
+.leaflet-marker-icon.leaflet-interactive{pointer-events:auto}
+.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}
+.leaflet-bar a{background:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}
+.leaflet-bar a:last-child{border-bottom:none;border-radius:0 0 4px 4px}.leaflet-bar a:first-child{border-radius:4px 4px 0 0}
+.leaflet-control-attribution{background:rgba(255,255,255,.8);margin:0;padding:0 5px;font-size:11px}
+.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}
+.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.4)}
+.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;min-height:1px}
+.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-left:-20px;overflow:hidden;pointer-events:none}
+.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;transform:rotate(45deg);background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.4)}
+.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;padding:4px 4px 0 0;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none}
+</style>
+</head>
+<body>
+<header class="bg-slate-900 text-white p-3">
+  <h1 class="text-lg font-bold">⛷️ RefugeDénicheur <span class="text-xs font-normal text-slate-300">Refuges pour le ski de randonnée · Alpes du Nord</span></h1>
+</header>
+
+<section class="p-3 grid grid-cols-2 lg:grid-cols-5 gap-2 bg-white shadow sticky top-0 z-[1000]" aria-label="Filtres">
+  <label class="text-xs">Nuitée (hiver 2026-27)<input id="date" type="date" class="w-full border rounded p-1.5 text-sm"></label>
+  <label class="text-xs">Massif<select id="massif" class="w-full border rounded p-1.5 text-sm"></select></label>
+  <label class="text-xs">Gestionnaire<select id="gest" class="w-full border rounded p-1.5 text-sm"><option>Tous</option><option>FFCAM</option><option>Privé &amp; Parc National</option></select></label>
+  <label class="text-xs col-span-2">Recherche<input id="q" type="search" placeholder="Refuge, commune, sommet…" class="w-full border rounded p-1.5 text-sm"></label>
+</section>
+
+<div id="legend" class="p-3 text-xs text-slate-500 bg-white border-b"></div>
+
+<div class="lg:hidden flex bg-white border-b text-sm" role="tablist"><button id="tl" class="flex-1 p-2 font-semibold border-b-2 border-slate-900" role="tab">Liste</button><button id="tm" class="flex-1 p-2 border-b-2" role="tab">Carte</button></div>
+
+<main class="lg:grid lg:grid-cols-2 gap-3 p-3">
+  <div id="list" class="space-y-3 lg:block lg:overflow-y-auto lg:h-[calc(100vh-180px)]"></div>
+  <div id="mapw" class="hidden lg:block">
+    <div class="flex gap-1 mb-1 text-xs" id="tiles" aria-label="Fond de carte"></div>
+    <div id="mapnote" class="hidden mb-1 rounded bg-amber-100 text-amber-900 text-xs p-2">Le fond de carte ne se charge pas : votre navigateur ou une extension bloque les images externes. Essayez un autre fond ci-dessus ou désactivez le blocage pour ce site.</div>
+    <div id="map" class="rounded-lg" role="region" aria-label="Carte des refuges"></div>
+  </div>
+</main>
+<noscript><p class="p-4">RefugeDénicheur nécessite JavaScript pour afficher la liste et la carte des refuges.</p></noscript>
+
+<footer class="p-3 text-xs text-slate-500">
+  <p id="disclaimer"></p>
+  <details class="mt-2">
+    <summary class="underline">Mentions légales, sources et crédits</summary>
+    <div class="mt-2" style="max-width:60rem;line-height:1.5">
+      <p><b>Éditeur du site :</b> Charles Fagegaltier – contact : charlesf1@gmail.com. Directeur de la publication : Fagegaltier. <b>Hébergeur :</b> GitHub.</p>
+      <p class="mt-1"><b>Données personnelles :</b> ce site ne dépose aucun cookie et ne collecte aucune donnée personnelle. Les fonds de carte (CARTO, OpenTopoMap, Esri) et la bibliothèque Leaflet (jsDelivr) sont chargés depuis des serveurs tiers, qui reçoivent nécessairement votre adresse IP.</p>
+      <p class="mt-1"><b>Sources :</b> fiches refuges et topos de <a class="underline text-blue-600" href="https://skitour.fr/" target="_blank" rel="noopener">Skitour.fr</a>, calendriers de gardiennage de la FFCAM (ffcam.fr) et sites des refuges, des offices de tourisme et des parcs nationaux. Données relevées en novembre-décembre 2026 ; les dates et capacités changent d'une saison à l'autre : vérifiez toujours auprès du refuge. Le D+ des courses est celui du topo Skitour depuis son point de départ. RefugeDénicheur n'est affilié ni à Skitour, ni à la FFCAM, ni aux refuges cités.</p>
+      <p class="mt-1"><b>Sécurité :</b> les informations sont indicatives et fournies sans garantie. La pratique du ski de randonnée engage votre responsabilité : consultez le bulletin d'estimation du risque d'avalanche (Météo-France) et les conditions locales avant de partir.</p>
+      <p class="mt-1"><b>Crédits :</b> cartes © contributeurs <a class="underline text-blue-600" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, © CARTO, © OpenTopoMap (CC-BY-SA), © Esri ; carte propulsée par <a class="underline text-blue-600" href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.</p>
+    </div>
+  </details>
+  <p id="count" class="mt-2"></p>
+</footer>
+
+<script>
+/* =====================================================================
+   RefugeDénicheur – application monopage
+   ---------------------------------------------------------------------
+   SIMULATION = false : affiche la capacité réelle des refuges (aucune donnée inventée).
+   SIMULATION = true  : ajoute une ESTIMATION fictive de places libres (démonstration uniquement,
+                        à ne pas utiliser sur un site public).
+   DONNÉES : le tableau R ci-dessous est à mettre à jour chaque saison (dates de gardiennage, capacités).
+   ===================================================================== */
+const SIMULATION=false;
+const DATA_DATE='décembre 2026';
+const SK='https://skitour.fr/';
+// Données vérifiées le 29/11/2026 sur : fiches Skitour (refuges + topos), sites officiels FFCAM / communes, ffcam.fr (gardiennages hiver 2027).
+// g = fenêtres de gardiennage [début, fin] ; we = week-ends (sam/dim) sur la période ; hiv.win = ouverture du local d'hiver.
+const R=[
+{id:32,n:'Refuge du Col de la Vanoise',alt:2517,m:'Vanoise',g:'FFCAM',c:'Pralognan-la-Vanoise',
+ dep:'Les Fontanettes 1644 m → refuge 2517 m : ≈ +870 m',la:45.3918,ln:6.791,
+ gard:[['2027-02-26','2027-04-24']],gardWE:['2027-05-01','2027-05-31'],gtxt:'26/02 → 24/04/2027 (tous les jours) + week-ends de mai',cap:129,
+ hiv:{cap:26,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour) • réservation obligatoire',note:'FFCAM : 26 couchages (Skitour : 30)'},
+ resa:'https://refugecoldelavanoise.ffcam.fr/',resaHG:'https://refugecoldelavanoise.ffcam.fr/reservation-hors-gardiennage.html',
+ tops:[{t:'Dôme de Chasseforêt, traversée des dômes de la Vanoise',id:732,dp:1269,sk:'3.1'},{t:'Pointe de la Réchasse, par le col de la Vanoise',id:1443,dp:1572,sk:'2.2'}]},
+{id:167,n:'Refuge de Presset',alt:2514,m:'Beaufortain / Lauzière',g:'FFCAM',c:'La Côte d\'Aime (Les Pars)',
+ dep:'Les Pars 1410 m → refuge 2514 m : ≈ +1100 m',la:45.6482,ln:6.66388,
+ gard:[['2027-01-09','2027-03-30']],gtxt:'09/01 → 30/03/2027 (FFCAM ; d\'autres sources indiquent février → avril : confirmer)',cap:30,
+ hiv:{cap:18,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour) • réservation obligatoire',note:''},
+ resa:'https://refugedepresset.ffcam.fr/',resaHG:'https://refugedepresset.ffcam.fr/reservation-hors-gardiennage.html',
+ tops:[{t:'Pierra Menta, tour (col de Charbonnière et col du Coin)',id:4512,dp:1880,sk:'2.3'},{t:'Pointe de Presset, face sud',id:3004,dp:1460,sk:'3.3'}]},
+{id:158,n:'Refuge de la Balme (Tarentaise)',alt:2009,m:'Beaufortain / Lauzière',g:'Privé & Parc National',c:'La Côte d\'Aime (Les Pars)',
+ dep:'Les Pars 1410 m → refuge 2009 m : ≈ +600 m (Skitour)',la:45.6322,ln:6.66913,
+ gard:[],gtxt:'Non gardé en hiver : ouvert et non gardé du 16/09/2026 au 14/06/2027 (prévenir les gardiens) ; gardé en été (28 places)',cap:28,
+ hiv:{cap:20,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour) • réservation auprès des gardiens : 06 84 35 07 41',note:'',win:['2026-09-16','2027-06-14']},
+ resa:'http://www.refuge-balme-tarentaise.fr/le-refuge/',resaHG:'http://www.refuge-balme-tarentaise.fr/le-refuge/',
+ tops:[{t:'Pointe de Cerdosse, face E par le col du Mont Rosset',id:9156,dp:1190,sk:'2.3'},{t:'Aiguille de la Nova, tour',id:1716,dp:1650,sk:'3.2'}]},
+{id:125,n:'Refuge d\'Argentière',alt:2771,m:'Mont-Blanc',g:'FFCAM',c:'Argentière (Grands Montets)',
+ dep:'Sommet des Grands Montets 3295 m → refuge : 1 h, +220 m puis traversée du glacier (Skitour)',la:45.9461,ln:7.00472,
+ gard:[['2027-03-06','2027-05-08']],approx:true,gtxt:'Début mars → début mai (dates précises non publiées ; gardé selon l\'ouverture des Grands Montets)',cap:94,
+ hiv:{cap:16,eq:'couettes, couvertures, poêle (supplément chauffage 2 €), vaisselle ; pas de gaz/bois • réservation obligatoire',note:'Skitour indique encore 140 couchages (ancien) ; FFCAM : 94'},
+ resa:'https://refugedargentiere.ffcam.fr/',resaHG:'https://refugedargentiere.ffcam.fr/reservation-hg.html',
+ tops:[{t:'Col du Chardonnet, les 3 cols',id:15,dp:1000,sk:'3.1'},{t:'Col du Tour Noir, versant SW',id:127,dp:1000,sk:'2.2'}]},
+{id:57,n:'Refuge de l\'Étendard',alt:2430,m:'Grandes Rousses / Maurienne / Thabor',g:'FFCAM',c:'Saint-Sorlin-d\'Arves',
+ dep:'Saint-Sorlin-d\'Arves 1648 m → refuge : +780 m, 2 h 15 (Skitour)',la:45.2038,ln:6.17539,
+ gard:[['2026-12-28','2027-01-10'],['2027-01-29','2027-01-31'],['2027-02-05','2027-04-11']],gtxt:'28/12 → 10/01, 29-31/01, puis 05/02 → 11/04/2027 (FFCAM)',cap:70,
+ hiv:{cap:14,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour) • paiement en ligne hors gardiennage',note:'Skitour indique 76 couchages gardés ; office de tourisme 2026 : 70'},
+ resa:'https://refugedeletendard.ffcam.fr/',resaHG:'https://refugedeletendard.ffcam.fr/paiement-hg.html',
+ tops:[{t:'Pic de l\'Étendard, glacier de Saint-Sorlin',id:795,dp:1650,sk:'2.3'},{t:'Cimes de la Cochette, depuis Saint-Sorlin-d\'Arves',id:1659,dp:1600,sk:'3.2'}]},
+{id:74,n:'Refuge de la Dent Parrachée',alt:2520,m:'Vanoise',g:'FFCAM',c:'Aussois',
+ dep:'Aussois 1530 m → refuge : ≈ +990 m (ou depuis Plan d\'Amont 2000 m : +500 m, 2 h ; par les remontées d\'Aussois : ≈ 40 min à ski)',la:45.2696,ln:6.7189,
+ gard:[['2026-12-29','2027-02-09'],['2027-02-19','2027-04-18']],gtxt:'29/12/2026 → 09/02/2027 puis 19/02 → 18/04/2027 (site FFCAM du refuge) ; gardé à la demande le reste de l\'année',cap:42,
+ hiv:{cap:24,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour) • paiement a posteriori',note:'FFCAM : 24 couchages (Parc / Skitour : 30)'},
+ resa:'https://refugeladentparrachee.ffcam.fr/reservation.html',resaHG:'https://refugeladentparrachee.ffcam.fr/',
+ tops:[{t:'Col de Labby, traversée SW / NE Termignon',id:3975,dp:1778,sk:'3.1'},{t:'Col du Moine, versant ouest',id:962,dp:1800,sk:'2.3'}]},
+{id:21,n:'Refuge de Péclet-Polset',alt:2474,m:'Vanoise',g:'FFCAM',c:'Pralognan-la-Vanoise (Les Prioux)',
+ dep:'Les Prioux 1710 m → refuge : +780 m, 2 h 30 (Parc national)',la:45.2893,ln:6.6592,
+ gard:[],gtxt:'Non gardé au printemps 2027 : refuge d\'hiver ouvert du 13/09/2026 au 12/06/2027 ; gardé du 13/06 au 12/09/2027 (OT Pralognan)',cap:80,
+ hiv:{cap:16,eq:'bois, gaz, vaisselle, couvertures (FFCAM) • réservation en ligne obligatoire',note:'Skitour : 18 ; l\'ancienne mention « gardé en avril » de Skitour est périmée',win:['2026-09-13','2027-06-12']},
+ resa:'https://refugepecletpolset.ffcam.fr/',resaHG:'https://refugepecletpolset.ffcam.fr/reservation-hors-gardiennage.html',
+ tops:[{t:'Dôme de Polset, voie normale depuis Pralognan',id:5146,dp:2091,sk:'2.3'},{t:'Col de Chavière, versant N depuis Pralognan',id:1718,dp:1400,sk:'2.2'}]},
+{id:545,n:'Refuge du Plan du Lac',alt:2400,m:'Vanoise',g:'Privé & Parc National',c:'Termignon (Bellecombe)',
+ dep:'Bellecombe, route non déneigée l\'hiver : ≈ 3 h (Skitour)',la:45.3461,ln:6.83747,
+ gard:[['2027-03-15','2027-04-30']],approx:true,gtxt:'15/03 → 30/04 (année non précisée par la source : à confirmer auprès du refuge) ; gardé en été',cap:40,
+ hiv:{cap:20,eq:'matelas, couvertures, poêle, gaz et bois (Skitour, refuges.info)',note:'Skitour : 16 places ; refuges.info : 20'},
+ resa:'http://refuge-plandulac.vanoise.com/',resaHG:'http://refuge-plandulac.vanoise.com/',
+ tops:[{t:'Dôme de Chasseforêt, versant est',id:8815,dp:2000,sk:'2.3'},{t:'Grand Roc Noir, épaule sud',id:4168,dp:1300,sk:'3.2'}]},
+{id:138,n:'Refuge du Fond des Fours',alt:2537,m:'Vanoise',g:'Privé & Parc National',c:'Val d\'Isère (Le Châtelard)',
+ dep:'Le Châtelard 1885 m → refuge 2537 m : ≈ +650 m',la:45.4015,ln:6.9919,
+ gard:[['2027-02-11','2027-04-25']],gtxt:'11/02 → 25/04/2027 (site du refuge, Parc national) ; gardé en été du 12/06 au 12/09/2027',cap:42,
+ hiv:{cap:20,eq:'matelas, couvertures, gaz, bois, vaisselle (Skitour)',note:''},
+ resa:'https://refuge-fonddesfours.vanoise.com/',resaHG:'https://refuge-fonddesfours.vanoise.com/',
+ tops:[{t:'Col des Fours, versant W',id:3301,dp:1100,sk:'2.2'},{t:'Pointe des Fours, face NW',id:6694,dp:1100,sk:'2.3'}]},
+{id:278,n:'Refuge de la Leisse',alt:2487,m:'Vanoise',g:'Privé & Parc National',c:'Tignes (Val Claret)',
+ dep:'Tignes Val Claret 2120 m → refuge : 8,5 km, +600 m / −300 m (Skitour)',la:45.3967,ln:6.8822,
+ gard:[['2027-02-19','2027-04-25']],approx:true,gtxt:'≈ 20/02 → 25/04/2027 (site du refuge ; jour de début à confirmer) ; gardé en été',cap:32,
+ hiv:{cap:32,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle ; pas d\'eau courante (Skitour)',note:''},
+ resa:'https://refuge-leisse.vanoise.com/',resaHG:'https://refuge-leisse.vanoise.com/',
+ tops:[{t:'Pointe du Charbonnier, voie normale depuis la Leisse',id:3084,dp:1400,sk:'3.1'},{t:'Pointe du Grand Pré, versant NW',id:8172,dp:950,sk:'3.1'}]},
+{id:137,n:'Refuge de la Femma',alt:2352,m:'Vanoise',g:'Privé & Parc National',c:'Val d\'Isère (Le Châtelard)',
+ dep:'Le Châtelard 1885 m → col de la Rocheure 2911 m → refuge (Skitour)',la:45.3628,ln:6.92914,
+ gard:[['2027-02-06','2027-05-01']],approx:true,gtxt:'Début février → début mai (dates 2027 non publiées ; ex. 08/02 → 04/05/2025) ; gardé en été',cap:64,
+ hiv:{cap:24,eq:'dortoir, couvertures, poêle, gaz, vaisselle (refuges.info)',note:'Skitour : 68 couchages gardés'},
+ resa:'https://refuge-femma.vanoise.com/',resaHG:'https://refuge-femma.vanoise.com/',
+ tops:[{t:'Pointe de Lanserlia, boucle par le col de Lanserlia',id:3128,dp:1570,sk:'2.2'},{t:'Pointe de Méan Martin, par le glacier des Fours',id:2183,dp:1445,sk:'3.1'}]},
+{id:170,n:'Refuge du Fond d\'Aussois',alt:2338,m:'Vanoise',g:'FFCAM',c:'Aussois',
+ dep:'Aussois 1530 m : ≈ 1 h après les remontées (forfait randonneur), sinon 2-3 h (Skitour)',la:45.2768,ln:6.70247,
+ gard:[['2027-03-06','2027-04-12']],approx:true,gtxt:'Fin mars → mi-mai selon le refuge ; dates 2027 non publiées (2026 : 06/03 → 12/04)',cap:42,
+ hiv:{cap:20,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour)',note:'Skitour : 24 places'},
+ resa:'https://refugefonddaussois.ffcam.fr/',resaHG:'https://refugefonddaussois.ffcam.fr/',
+ tops:[{t:'Pointe Chevrière, versant sud',id:9215,dp:1525,sk:'2.2'},{t:'Tête d\'Aussois, tour par les cols d\'Aussois et de Roche Chevrière',id:2153,dp:2000,sk:'2.3'}]},
+{id:157,n:'Refuge de la Valette',alt:2595,m:'Vanoise',g:'Privé & Parc National',c:'Pralognan (Les Prioux)',
+ dep:'Les Prioux 1710 m → refuge : ≈ +1400 m, 3 à 4 h (Skitour)',la:45.3534,ln:6.72409,
+ gard:[],gtxt:'Non gardé en hiver (refuge de la Valette gardé en été)',cap:40,
+ hiv:{cap:40,eq:'3 petits bâtiments (1 fermé l\'hiver) : dortoir sans poêle, cuisine avec gaz, poêle, vaisselle et quelques matelas/couvertures (Skitour)',note:''},
+ resa:'https://www.refuges-vanoise.com/',resaHG:'https://www.refuges-vanoise.com/',
+ tops:[{t:'Dôme des Sonnailles, versant W par le col des Thurges',id:1922,dp:1650,sk:'3.3'},{t:'Dôme de Chasseforêt, boucle Dard → Sonnailles',id:2137,dp:2330,sk:'3.3'}]},
+{id:3,n:'Refuge de l\'Orgère',alt:1935,m:'Vanoise',g:'Privé & Parc National',c:'Modane (Le Bourget)',
+ dep:'Le Bourget 1209 m → refuge 1935 m : ≈ +730 m (route d\'Aussois)',la:45.2291,ln:6.673,
+ gard:[],gtxt:'Non gardé en hiver : refuge d\'hiver ouvert (chauffage électrique) ; gardé en été (80 places)',cap:80,
+ hiv:{cap:14,eq:'matelas, très bonnes couvertures, chauffage électrique, gaz 2 feux, vaisselle (Skitour)',note:''},
+ resa:'https://refuge-orgere.vanoise.com/',resaHG:'https://refuge-orgere.vanoise.com/',
+ tops:[{t:'Col de Chavière, par le vallon de Polset',id:4848,dp:1350,sk:'2.1'},{t:'Râteau d\'Aussois, par le col de la Masse',id:2984,dp:1920,sk:'2.3'}]},
+{id:303,n:'Refuge du Mont Pourri',alt:2370,m:'Vanoise',g:'FFCAM',c:'Les Arcs 2000 (Bourg-Saint-Maurice)',
+ dep:'Les Arcs 2000 : 2150 m → refuge 2370 m, par le lac des Moutons et le vallon du Nant Cruet (Skitour)',la:45.528,ln:6.82679,
+ gard:[],gtxt:'Gardé certains week-ends de mars à mi-mai sur réservation (Skitour, à confirmer auprès du gardien) ; gardé en été mi-juin → mi-septembre',cap:55,
+ hiv:{cap:50,eq:'matelas, couvertures, poêle, gaz/bois (Skitour)',note:''},
+ resa:'http://refugedumontpourri.ffcam.fr/',resaHG:'http://refugedumontpourri.ffcam.fr/',
+ tops:[{t:'Mont Pourri, Grand Tour (seul topo Skitour associé au refuge)',id:4099,dp:3800,sk:'4.1'}]},
+{id:574,n:'Refuge du Plan des Gouilles',alt:2355,m:'Vanoise',g:'FFCAM',c:'Champagny-le-Haut',
+ dep:'Champagny-le-Haut (Le Bois) 1469 m → refuge : D+ ≈ 900 m (Skitour)',la:45.4441,ln:6.74313,
+ gard:[],gtxt:'Gardiennage hivernal non publié (absent des refuges gardés au printemps 2026) ; réservation obligatoire hors gardiennage',cap:42,
+ hiv:{cap:22,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour) • réservation en ligne obligatoire',note:''},
+ resa:'https://refugeplandesgouilles.ffcam.fr/reservation-hors-gardiennage.html',resaHG:'https://refugeplandesgouilles.ffcam.fr/reservation-hors-gardiennage.html',
+ tops:[{t:'Becca Motta, voie normale',id:3064,dp:1570,sk:'3.2'},{t:'Le Grand Bec, par le glacier du Troquairou',id:1435,dp:1930,sk:'4.1'}]},
+{id:353,n:'Refuge des Lacs Merlet',alt:2417,m:'Vanoise',g:'Privé & Parc National',c:'Courchevel 1650 (Pralin)',
+ dep:'Pralin 1722 m → refuge (vallée des Avals) ; accessible par gravité depuis le col de Chanrossa (Skitour)',la:45.3609,ln:6.65168,
+ gard:[],gtxt:'Gardé l\'été, « contrôlé » l\'hiver : 10 € par personne dans le tronc (pas de réservation en ligne)',cap:14,
+ hiv:{cap:14,eq:'matelas, couvertures, poêle neuf, gaz/bois, vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col du Mone, traversée W > E',id:5646,dp:800,sk:'2.3'},{t:'Roc Merlet, face NW',id:8227,dp:1000,sk:'3.1'}]},
+{id:145,n:'Refuge de Plaisance',alt:2176,m:'Vanoise',g:'Privé & Parc National',c:'Champagny-le-Haut (Le Laisonnay)',
+ dep:'Le Laisonnay 1580 m → refuge : +601 m, 1 h ; vallon avalancheux en hiver (Skitour)',la:45.463,ln:6.79202,
+ gard:[],gtxt:'Gardé du 15/06 au 15/09 ; ouvert non gardé le reste de l\'année',cap:32,
+ hiv:{cap:32,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour)',note:''},
+ resa:'https://refuge-plaisance.vanoise.com/',resaHG:'https://refuge-plaisance.vanoise.com/',
+ tops:[{t:'Dôme des Pichères, par le Pas de Genêt',id:1887,dp:1850,sk:'2.1'},{t:'Sommet de Bellecôte, par le refuge de Plaisance',id:1747,dp:1940,sk:'3.2'}]},
+{id:68,n:'Refuge de Vallonbrun',alt:2270,m:'Vanoise',g:'Privé & Parc National',c:'Lanslevillard (Pré Clos)',
+ dep:'Pré Clos 1690 m → refuge : +580 m, 2 h (Skitour)',la:45.3103,ln:6.9372,
+ gard:[],gtxt:'Gardé en été et à la demande pour le ski de printemps (à partir du 15/02) : contacter le refuge',cap:27,
+ hiv:{cap:27,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour)',note:''},
+ resa:'http://www.refuge-vallonbrun.com/',resaHG:'http://www.refuge-vallonbrun.com/',
+ tops:[{t:'Pointes de la Frêche, face ouest par Vallonbrun',id:6585,dp:1240,sk:'3.3'},{t:'Crête de la Rantzei, couloir SW',id:8841,dp:1450,sk:'3.2'}]},
+{id:79,n:'Refuge de la Glière',alt:2010,m:'Vanoise',g:'Privé & Parc National',c:'Champagny-le-Haut (Le Laisonnay)',
+ dep:'Le Laisonnay 1580 m → refuge : piste interdite à la circulation, 2 à 3 h (Skitour)',la:45.4311,ln:6.8142,
+ gard:[],gtxt:'Refuge non gardé, 10 places ; équipement non détaillé sur Skitour',cap:10,
+ hiv:{cap:10,eq:'équipement non détaillé (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col de la Grassaz, aller-retour depuis Champagny',id:8758,dp:1160,sk:'2.1'},{t:'Col du Tougne, par le glacier de la roche de Tougne',id:3098,dp:1670,sk:'2.3'}]},
+{id:17,n:'Refuge du Cuchet',alt:2160,m:'Vanoise',g:'Privé & Parc National',c:'Lanslebourg',
+ dep:'Lanslebourg 1390 m → refuge : +770 m, 2 h 30 (Skitour)',la:45.301,ln:6.87994,
+ gard:[],gtxt:'Non gardé en hiver (surveillé en juillet-août)',cap:24,
+ hiv:{cap:24,eq:'matelas, couvertures, gaz, gazinière, eau courante, vaisselle « un peu » (Skitour)',note:''},
+ resa:'mailto:parc.national@vanoise.com',resaHG:'mailto:parc.national@vanoise.com',resaLabel:'Réserver par e-mail (Parc national)',
+ tops:[{t:'Pointe Barbara, versant sud',id:443,dp:1743,sk:'2.3'},{t:'Pointes de la Frêche, face ouest par Vallonbrun',id:6585,dp:1240,sk:'3.3'}]},
+{id:35,n:'Refuge de la Coire',alt:2059,m:'Beaufortain / Lauzière',g:'Privé & Parc National',c:'Granier (La Plagne Tarentaise)',
+ dep:'Granier 1390 m → refuge 2059 m : ≈ +670 m (Skitour)',la:45.6183,ln:6.6088,
+ gard:[['2027-03-15','2027-04-20']],approx:true,gtxt:'15/03 → 20/04 (année non précisée ; réservation obligatoire toute l\'année) ; gardé du 15/06 au 30/09',cap:18,
+ hiv:{cap:14,eq:'matelas, PAS de couvertures (prévoir un duvet), poêle, gazinière, vaisselle • 15 €/pers/nuit • réservation obligatoire',note:'Skitour : 22 couchages au printemps'},
+ resa:'https://refugedelacoire.fr/',resaHG:'https://refugedelacoire.fr/',
+ tops:[{t:'Pierra Menta, grand tour',id:1760,dp:1460,sk:'2.2'},{t:'Mont Coin, versant W',id:1161,dp:1270,sk:'2.2'}]},
+{id:141,n:'Refuge du Plan de la Lai',alt:1820,m:'Beaufortain / Lauzière',g:'FFCAM',c:'Beaufort (Beaubois)',
+ dep:'Beaubois 1033 m (limite de déneigement) → refuge : ≈ +790 m par la route du Cormet de Roseland (longue) (Skitour)',la:45.6933,ln:6.66908,
+ gard:[],gtxt:'Gardiennage hivernal non publié ; réservation conseillée hors gardiennage',cap:30,
+ hiv:{cap:15,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour)',note:''},
+ resa:'https://chaletplandelalai.ffcam.fr/reservation-hg.html',resaHG:'https://chaletplandelalai.ffcam.fr/reservation-hg.html',
+ tops:[{t:'Pointe d\'Arpire, versant N',id:3054,dp:770,sk:'2.1'},{t:'Roches Merles, versant sud',id:8196,dp:700,sk:'2.3'}]},
+{id:555,n:'Refuge du Nant du Beurre',alt:2080,m:'Beaufortain / Lauzière',g:'Privé & Parc National',c:'Nâves (Grand Naves)',
+ dep:'Grand Naves 1316 m → refuge : 2 h, ≈ +700 m (Skitour)',la:45.5831,ln:6.56121,
+ gard:[['2026-12-26','2027-04-11']],approx:true,gtxt:'Tous les jours de fin décembre à mi-avril (2025-26 : 26/12 → 12/04 ; dates 2026-27 non publiées) ; hors ouverture, clé du refuge d\'hiver auprès de la gardienne',cap:31,
+ hiv:null,
+ resa:'https://refugedunantdubeurre.fr/',resaHG:'https://refugedunantdubeurre.fr/',
+ tops:[{t:'Crête de la Bagnaz, par le col du Va (seul topo Skitour associé au refuge)',id:9046,dp:1000,sk:'2.3'}]},
+{id:605,n:'Refuge du Plan de Lombardie',alt:1784,m:'Beaufortain / Lauzière',g:'Privé & Parc National',c:'Saint-Jean-de-Belleville (Le Villard)',
+ dep:'Le Villard 1369 m → refuge : 1 h 30, ≈ +415 m (route barrée l\'hiver au-delà, Skitour)',la:45.4002,ln:6.43096,
+ gard:[],gtxt:'Gardé de mi-mai à fin octobre ; hors gardiennage, une chambre de 6 lits accessible (clés auprès des gardiens sur réservation). Une fiche tourisme signale « fermé temporairement » : à confirmer',cap:19,
+ hiv:{cap:6,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle ; eau et électricité coupées l\'hiver (Skitour, outtrip) • tél. 09 82 12 43 08',note:'Skitour : 24 couchages gardés ; office de tourisme : 19'},
+ resa:'http://planlombardie.fr/',resaHG:'http://planlombardie.fr/',
+ tops:[{t:'Le Cheval Noir, couloir ENE en boucle (seul topo Skitour associé au refuge)',id:1520,dp:1463,sk:'4.2'}]},
+{id:67,n:'Refuge communal du Grand Arbey',alt:1500,m:'Beaufortain / Lauzière',g:'Privé & Parc National',c:'Essert-Blay (La Fouettaz)',
+ dep:'La Fouettaz 700 m → refuge 1500 m : ≈ +800 m (Skitour)',la:45.611,ln:6.4002,
+ gard:[],gtxt:'Refuge communal non gardé, très spartiate : se renseigner auprès de la mairie d\'Essert-Blay',cap:10,
+ hiv:{cap:10,eq:'ni matelas ni couvertures, bois uniquement, table, 1 poêle et 2 casseroles (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'La Grande Lanche, combe NE (seul topo Skitour associé au refuge)',id:846,dp:1410,sk:'2.3'}]},
+{id:31,n:'Refuge des Aiguilles d\'Arves',alt:2260,m:'Grandes Rousses / Maurienne / Thabor',g:'FFCAM',c:'Valloire (Bonnenuit)',
+ dep:'Bonnenuit 1670 m → refuge 2260 m : ≈ +590 m (Skitour)',la:45.1182,ln:6.3752,
+ gard:[['2027-02-13','2027-04-20']],gtxt:'13/02 → 20/04/2027 (FFCAM)',cap:39,
+ hiv:{cap:24,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour)',note:''},
+ resa:'https://refugedesaiguillesdarves.ffcam.fr/',resaHG:'https://refugedesaiguillesdarves.ffcam.fr/',
+ tops:[{t:'Col de Petit Jean, par le vallon des Aiguilles',id:323,dp:1400,sk:'2.2'},{t:'Col de l\'Épaisseur, versant est',id:75,dp:1220,sk:'2.2'}]},
+{id:631,n:'Refuge du Pic du Mas de la Grave',alt:1944,m:'Grandes Rousses / Maurienne / Thabor',g:'Privé & Parc National',c:'La Grave (Le Chazelet)',
+ dep:'Le Chazelet 1804 m → refuge : 1 h 30 (Skitour)',la:45.0867,ln:6.26009,
+ gard:[['2027-02-01','2027-03-15']],approx:true,gtxt:'Février à mi-mars et sur réservation ; gardé de mi-juin à mi-septembre (Skitour, année non précisée) • tél. +33 6 86 07 14 05',cap:32,
+ hiv:null,
+ resa:'http://refugedupicdumasdelagrave.fr/',resaHG:'http://refugedupicdumasdelagrave.fr/',
+ tops:[{t:'Gros Têt, depuis le Chazelet',id:114,dp:900,sk:'1.3'},{t:'Pics de la Buffe d\'en Haut, boucle anti-horaire',id:6394,dp:1300,sk:'3.3'}]},
+{id:473,n:'Refuge de la Fare',alt:2300,m:'Grandes Rousses / Maurienne / Thabor',g:'Privé & Parc National',c:'Oz en Oisans',
+ dep:'Oz 1350 m → refuge 2300 m : ≈ +950 m d\'après les altitudes (accès non détaillé)',la:45.1417,ln:6.10704,
+ gard:[],gtxt:'Gardé en juillet-août ; l\'hiver le refuge est souvent enseveli sous la neige : se renseigner auprès des gardiens',cap:12,
+ hiv:{cap:8,eq:'matelas, couvertures, table ; pas de poêle ni vaisselle (Skitour) • contact +33 6 81 37 64 68',note:'Skitour : 12 couchages'},
+ resa:'https://refugedelafare.fr',resaHG:'https://refugedelafare.fr',
+ tops:[{t:'Pic Bayle, traversée des Grandes Rousses (seul topo Skitour associé au refuge)',id:4003,dp:950,sk:'3.3'}]},
+{id:50,n:'Refuge du Mont Thabor',alt:2502,m:'Grandes Rousses / Maurienne / Thabor',g:'FFCAM',c:'Valfréjus',
+ dep:'Valfréjus 1600 m → refuge 2502 m : ≈ +900 m (pistes puis GR5, Skitour)',la:45.1234,ln:6.5998,
+ gard:[['2026-12-30','2027-04-10']],gtxt:'30/12/2026 → 10/04/2027 (FFCAM) ; gardé du 12/06 au 18/09/2027',cap:46,
+ hiv:{cap:38,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour)',note:''},
+ resa:'https://refugedumontthabor.ffcam.fr/',resaHG:'https://refugedumontthabor.ffcam.fr/',
+ tops:[{t:'Mont Thabor, sud-est à partir du refuge (D+ depuis le refuge)',id:5521,dp:750,sk:'2.3'},{t:'Pointe de Terre Rouge, depuis le refuge (D+ depuis le refuge)',id:7897,dp:600,sk:'2.2'}]},
+{id:34,n:'Refuge des Drayères',alt:2180,m:'Grandes Rousses / Maurienne / Thabor',g:'FFCAM',c:'Névache',
+ dep:'Névache 1600 m par la route enneigée (long) ; accès hivernal par Bonnenuit 1730 m : +770 m, ≈ 4 h 30, skieurs expérimentés',la:45.081,ln:6.5083,
+ gard:[['2026-12-28','2027-01-02'],['2027-01-29','2027-04-10']],gtxt:'28/12 → 02/01/2027 puis 29/01 → 10/04/2027 (FFCAM) ; refuge actuellement inaccessible hors gardiennage (travaux)',cap:64,
+ hiv:null,
+ resa:'https://refugedesdrayeres.ffcam.fr/',resaHG:'https://refugedesdrayeres.ffcam.fr/',
+ tops:[{t:'Mont Thabor, tour nord',id:5520,dp:1000,sk:'2.2'},{t:'Roche Château, versant sud depuis Névache',id:3382,dp:1300,sk:'2.1'}]},
+{id:150,n:'Refuge de Ricou',alt:2115,m:'Grandes Rousses / Maurienne / Thabor',g:'Privé & Parc National',c:'Névache (Ville Haute)',
+ dep:'Névache Ville Haute → Fontcouverte → refuge : D+ 515 m, 2 h 30 (Skitour)',la:45.0464,ln:6.54401,
+ gard:[['2026-12-26','2027-04-11']],gtxt:'Ouvert du 26/12/2026 au 11/04/2027 (site du refuge)',cap:20,
+ hiv:{cap:12,eq:'matelas, couvertures, gazinière, poêle à bois, bois 12 € ; appeler le refuge à l\'avance (Skitour)',note:''},
+ resa:'https://refugericou.com/contact-acces/',resaHG:'https://refugericou.com/contact-acces/',
+ tops:[{t:'Col de la Tempête, normale depuis la Clarée',id:1833,dp:1320,sk:'2.2'},{t:'Col du Chardonnet, point coté 2713 m',id:1387,dp:1000,sk:'2.1'}]},
+{id:49,n:'Refuge d\'Ambin',alt:2270,m:'Grandes Rousses / Maurienne / Thabor',g:'FFCAM',c:'Bramans (vallon d\'Ambin)',
+ dep:'Le Suffet 1690 m → refuge : 10 km, +650 m ; route fermée à Bramans en hiver, navette jusqu\'au Cernay (Skitour)',la:45.1637,ln:6.8649,
+ gard:[['2027-03-27','2027-05-15']],approx:true,gtxt:'Fin mars → mi-mai sur réservation (Skitour, année non précisée : à confirmer)',cap:30,
+ hiv:{cap:30,eq:'matelas, couvertures, poêle, gaz/bois, vaisselle (Skitour)',note:''},
+ resa:'https://refugedambin.ffcam.fr/',resaHG:'https://refugedambin.ffcam.fr/',
+ tops:[{t:'Pointe Ferrand, par le glacier Ferrand',id:2138,dp:1670,sk:'3.2'},{t:'Rognosa d\'Étache, combe SE par le col Sommeiller',id:8939,dp:1020,sk:'2.3'}]},
+{id:151,n:'Refuge Buffère',alt:2076,m:'Grandes Rousses / Maurienne / Thabor',g:'Privé & Parc National',c:'Névache (Ville Haute)',
+ dep:'Névache : D+ ≈ 450 m, 1 h à 2 h selon la neige (Skitour, office de tourisme)',la:45.0128,ln:6.5707,
+ gard:[['2026-12-27','2027-01-03'],['2027-01-09','2027-04-11']],gtxt:'27/12/2026 → 11/04/2027, fermé du 04 au 08/01 (site du refuge) ; réservation par téléphone ou en ligne',cap:42,
+ hiv:null,
+ resa:'https://refugebuffere.com/je-reserve/',resaHG:'https://refugebuffere.com/je-reserve/',
+ tops:[{t:'Crête de l\'Échaillon, versant nord-ouest',id:1852,dp:1000,sk:'2.1'},{t:'Crête de Baude, versant SE',id:9144,dp:1000,sk:'2.1'}]},
+{id:115,n:'Refuge du Chardonnet',alt:2230,m:'Grandes Rousses / Maurienne / Thabor',g:'Privé & Parc National',c:'Névache (Ville Haute)',
+ dep:'Névache → Fontcouverte → refuge : ≈ 3 h en hiver (office de tourisme)',la:45.0258,ln:6.53201,
+ gard:[['2027-01-01','2027-04-30']],approx:true,gtxt:'De janvier à avril (dates exactes 2027 non publiées) ; réservation obligatoire par téléphone uniquement',cap:39,
+ hiv:null,
+ resa:'https://www.refugechardonnet.fr/',resaHG:'https://www.refugechardonnet.fr/',
+ tops:[{t:'Pic Ombière, de Névache',id:4258,dp:1200,sk:'2.1'},{t:'Col du Raisin, versant NE',id:3866,dp:1017,sk:'2.1'}]},
+{id:6,n:'Refuge des Évettes',alt:2594,m:'Vanoise',g:'FFCAM',c:'Bonneval-sur-Arc (L\'Écot)',
+ dep:'Bonneval 1800 m → L\'Écot → refuge : +800 m, 2 h à 2 h 30 (Skitour)',la:45.3686,ln:7.1074,
+ gard:[['2027-02-26','2027-05-08']],gtxt:'26/02 → 08/05/2027 (site FFCAM du refuge) ; gardé du 18/06 au 12/09/2027',cap:48,
+ hiv:{cap:16,eq:'équipement non détaillé sur Skitour ; 10 € la nuit hors gardiennage, chauffage inclus',note:''},
+ resa:'https://refugedesevettes.ffcam.fr/reservation.html',resaHG:'https://refugedesevettes.ffcam.fr/',
+ tops:[{t:'Albaron, par les Évettes',id:1486,dp:1840,sk:'3.1'},{t:'Pointe Tonini, en boucle par les cols de la Séa et Tonini',id:4155,dp:1527,sk:'2.2'}]},
+{id:5,n:'Refuge d\'Avérole',alt:2210,m:'Vanoise',g:'FFCAM',c:'Bessans (La Bessanaise)',
+ dep:'La Bessanaise 1737 m → refuge : ≈ +470 m, 1 h 30 à 2 h (Skitour)',la:45.2972,ln:7.08433,
+ gard:[['2027-03-19','2027-05-02']],gardWE:['2027-05-08','2027-05-16'],gtxt:'19/03 → 02/05/2027 + week-ends du 08 et du 15 mai (Pentecôte) (FFCAM)',cap:88,
+ hiv:{cap:12,eq:'eau courante, vaisselle, cuisson, chauffage, 1 dortoir (FFCAM) ; 10 € la nuit hors gardiennage, réservation conseillée',note:'Skitour : 11 places'},
+ resa:'https://refugedaverole.ffcam.fr/reservation.html',resaHG:'https://refugedaverole.ffcam.fr/',
+ tops:[{t:'Albaron, par le refuge d\'Avérole',id:1624,dp:1900,sk:'2.3'},{t:'Col de la Bessanèse, versant ouest',id:685,dp:1501,sk:'2.1'}]},
+{id:48,n:'Refuge du Carro',alt:2759,m:'Vanoise',g:'FFCAM',c:'Bonneval-sur-Arc (L\'Écot)',
+ dep:'Bonneval 1800 m → refuge 2759 m : ≈ +960 m (Skitour)',la:45.4198,ln:7.1232,
+ gard:[['2027-02-26','2027-05-02']],gtxt:'26/02 → 02/05/2027 (FFCAM)',cap:61,
+ hiv:{cap:14,eq:'chauffage ; animaux autorisés (FFCAM) ; Skitour : matelas, couvertures, gaz, bois, vaisselle, 10 €',note:'Skitour : 18 places'},
+ resa:'https://refugeducarro.ffcam.fr/',resaHG:'https://refugeducarro.ffcam.fr/',
+ tops:[{t:'Col de Gontière, versant E par le refuge du Carro',id:3088,dp:1350,sk:'2.2'},{t:'Levanna Occidentale, voie normale',id:11,dp:1600,sk:'2.3'}]},
+{id:36,n:'Refuge de Prariond',alt:2324,m:'Vanoise',g:'Privé & Parc National',c:'Val d\'Isère (Le Fornet)',
+ dep:'Pont Saint-Charles → refuge : 1 h 15 (office de tourisme) ; Le Fornet 1930 m ; accessible par les remontées au printemps',la:45.4556,ln:7.071,
+ gard:[['2027-03-06','2027-04-25']],approx:true,gtxt:'Gardé au printemps à partir du 06/03/2027 (fin de la période non gardée le 05/03) ; fin non publiée (2026 : 07/03 → 25/04)',cap:40,
+ hiv:{cap:16,eq:'matelas, couvertures, poêle à bois, gaz (2 €), vaisselle ; pas d\'eau (fondre la neige) ; 11 €/nuit, paiement en ligne (Skitour)',note:'Skitour : 36 couchages gardés'},
+ resa:'https://refuge-prariond.vanoise.com/',resaHG:'https://paiementrefugenongardeparcnational.vanoise.com/',
+ tops:[{t:'Aiguille Pers',id:7579,dp:1079,sk:'2.1'},{t:'Grand Cocor, normale',id:5236,dp:1100,sk:'2.1'}]},
+{id:53,n:'Refuge du Promontoire',alt:3092,m:'Écrins Nord / Oisans',g:'FFCAM',c:'La Bérarde (Saint-Christophe-en-Oisans)',
+ dep:'La Bérarde 1720 m → refuge 3092 m : ≈ +1370 m (route ouverte en général fin mars) ; matériel de glacier requis',la:44.9983,ln:6.30318,
+ gard:[['2027-03-18','2027-04-30']],gtxt:'18/03 → 30/04/2027 (FFCAM) ; gardé en été du 06/06 au 12/09 (Skitour, ancienne saison)',cap:30,
+ hiv:{cap:18,eq:'matelas, couvertures, table ; pas de poêle, gaz ni vaisselle (Skitour) • réservation obligatoire hors gardiennage',note:''},
+ resa:'https://refugedupromontoire.ffcam.fr/',resaHG:'https://refugedupromontoire.ffcam.fr/index.php?forcecache=1&alias=reservation-hg',
+ tops:[{t:'Brèche de la Meije, par les Étançons',id:346,dp:1644,sk:'2.2'},{t:'Grand Pic de la Meije, tour de la Meije par le Pavé',id:206,dp:2900,sk:'3.3'}]},
+{id:163,n:'Refuge du Pavé',alt:2841,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Villar-d\'Arêne (Pont d\'Arsine)',
+ dep:'Pont d\'Arsine 1667 m → refuge : +1150 m, 4 h (Skitour)',la:44.986,ln:6.3284,
+ gard:[['2027-03-06','2027-05-01']],gtxt:'06/03 → 01/05/2027 (FFCAM) ; gardé en été de mi-juin à début septembre',cap:26,
+ hiv:{cap:16,eq:'matelas, couvertures, table (Skitour) • réservation obligatoire hors gardiennage',note:''},
+ resa:'https://refugedupave.ffcam.fr/',resaHG:'https://refugedupave.ffcam.fr/reservation-hg.html',
+ tops:[{t:'Grand Pic de la Meije, tour de la Meije par le Pavé',id:206,dp:2900,sk:'3.3'},{t:'Grande Ruine, tour par le Pavé et la Casse Déserte',id:77,dp:3200,sk:'3.3'}]},
+{id:54,n:'Refuge de l\'Alpe de Villar d\'Arêne',alt:2077,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Villar-d\'Arêne (Pont d\'Arsine)',
+ dep:'Pont d\'Arsine 1667 m → refuge 2077 m : ≈ +410 m par le GR 54',la:44.9962,ln:6.38408,
+ gard:[['2027-03-06','2027-05-08']],gtxt:'Dates prévues du 06/03 au 08/05/2027, sous réserve des conditions (FFCAM) ; non gardé du 24/09/2026 au 05/03/2027 ; réservations 2027 ouvertes à partir du 01/01/2027',cap:90,
+ hiv:{cap:25,eq:'matelas, couvertures, table ; pas de poêle, gaz ni vaisselle (Skitour)',note:'Skitour : 94 couchages gardés ; Parc des Écrins : 90'},
+ resa:'https://refugealpedevillardarene.ffcam.fr/',resaHG:'https://refugealpedevillardarene.ffcam.fr/',
+ tops:[{t:'Col du Clot des Cavales, versant est',id:2049,dp:1500,sk:'2.2'},{t:'Col des Agneaux, versant est',id:90,dp:1490,sk:'3.2'}]},
+{id:162,n:'Refuge Adèle Planchard',alt:3169,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Villar-d\'Arêne (Pont d\'Arsine)',
+ dep:'Pont d\'Arsine 1667 m → refuge : ≈ 5 h, +1500 m (Skitour) ; matériel de glacier requis',la:44.969,ln:6.34517,
+ gard:[['2027-03-20','2027-05-02']],gtxt:'20/03 → 02/05/2027 (office de tourisme de l\'Oisans) ; gardé en été du 11/06 au 05/09/2027',cap:48,
+ hiv:{cap:16,eq:'matelas, couvertures, vaisselle ; pas de chauffage ni de gaz (office de tourisme)',note:'Skitour : 34 places d\'hiver et 64 couchages (ancien)'},
+ resa:'http://www.refuge-adele-planchard.com',resaHG:'http://www.refuge-adele-planchard.com',
+ tops:[{t:'Grande Ruine, voie normale',id:701,dp:2200,sk:'3.2'},{t:'Grande Ruine, tour de la Grande Ruine',id:6644,dp:1450,sk:'3.3'}]},
+{id:160,n:'Refuge de la Selle',alt:2673,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Saint-Christophe-en-Oisans (Les Prés)',
+ dep:'Les Prés 1639 m → refuge 2673 m : ≈ 3 h, +1080 m (Skitour)',la:44.9823,ln:6.24917,
+ gard:[['2027-03-20','2027-05-15']],approx:true,gtxt:'Mi-mars → mi-mai selon l\'enneigement (dates 2027 non publiées ; 2026 : à partir du 21/03) ; réservation obligatoire',cap:75,
+ hiv:{cap:16,eq:'équipement non détaillé sur Skitour',note:''},
+ resa:'https://www.refugedelaselle.com',resaHG:'https://www.refugedelaselle.com',
+ tops:[{t:'Brèche du Râteau, traversée W-E',id:4687,dp:1600,sk:'3.3'},{t:'Râteau (sommet Est), face sud-ouest',id:2152,dp:2080,sk:'4.3'}]},
+{id:104,n:'Refuge de la Pilatte',alt:2577,m:'Écrins Nord / Oisans',g:'FFCAM',c:'La Bérarde (Saint-Christophe-en-Oisans)',
+ dep:'La Bérarde 1720 m → refuge 2577 m : ≈ +860 m (route ouverte en général fin mars)',la:44.87,ln:6.33197,
+ gard:[],gtxt:'Gardé du 06/06 au 12/09 (dates Skitour) ; hors gardiennage, seul le refuge d\'hiver (ancien refuge en bois) est ouvert, souvent sous la neige au début du printemps',cap:120,
+ hiv:{cap:28,eq:'matelas, couvertures, table ; pas de poêle ni de gaz (Skitour)',note:'Skitour : 120 couchages gardés'},
+ resa:'https://refugelapilatte.ffcam.fr/',resaHG:'https://refugelapilatte.ffcam.fr/',
+ tops:[{t:'Col de la Condamine, face NO',id:1589,dp:1700,sk:'3.2'},{t:'Pointes de la Pilatte, facette nord-ouest',id:1494,dp:1770,sk:'4.1'}]},
+{id:161,n:'Refuge du Soreiller',alt:2719,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Saint-Christophe-en-Oisans (Les Étages)',
+ dep:'Les Étages 1590 m → refuge : ≈ 2 h 30, +1100 m (Skitour)',la:44.9607,ln:6.24396,
+ gard:[],gtxt:'Gardé de mi-juin à début septembre (et week-ends de juin, septembre, octobre sur réservation) ; refuge de la STD',cap:90,
+ hiv:{cap:40,eq:'équipement non détaillé sur Skitour • réservation : 04 76 80 28 79',note:''},
+ resa:'https://std-montagne.fr/refuges/',resaHG:'https://std-montagne.fr/refuges/',resaLabel:'Infos & réservation (STD)',
+ tops:[{t:'Col occidental du Soreiller (col Dalloz), versant sud depuis les Étages',id:2953,dp:1600,sk:'3.1'},{t:'Col du Pavé, tour du massif du Soreiller',id:8174,dp:4750,sk:'4.1'}]},
+{id:2,n:'Refuge de la Lavey',alt:1797,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Saint-Christophe-en-Oisans (Champhorent)',
+ dep:'Champhorent 1560 m → refuge : 2 h, +380 m (Skitour)',la:44.8986,ln:6.20616,
+ gard:[],gtxt:'Gardé de mi-juin à mi-septembre ; week-ends et ponts début avril et fin septembre sur réservation ; refuge d\'hiver ouvert',cap:44,
+ hiv:{cap:20,eq:'matelas, couvertures, table, vaisselle ; pas de poêle ni de gaz (Skitour)',note:''},
+ resa:'https://refugelalavey.ffcam.fr/',resaHG:'https://refugelalavey.ffcam.fr/',
+ tops:[{t:'Col de la Lavey, versant ouest',id:1518,dp:2050,sk:'2.1'},{t:'Col d\'Entre Pierroux, versant est',id:2798,dp:1890,sk:'2.3'}]},
+{id:52,n:'Refuge du Châtelleret',alt:2225,m:'Écrins Nord / Oisans',g:'FFCAM',c:'La Bérarde (Saint-Christophe-en-Oisans)',
+ dep:'La Bérarde 1720 m → refuge 2225 m : ≈ +500 m par le vallon des Étançons',la:44.9757,ln:6.29964,
+ gard:[],gtxt:'Plus gardé depuis la crue de juillet 2023 : refuge non gardé, réservation obligatoire',cap:18,
+ hiv:{cap:18,eq:'dortoir de 18 places avec quelques couettes de secours, vaisselle ; pas d\'eau (fondre la neige), ni gaz ni chauffage (FFCAM)',note:''},
+ resa:'https://refugechatelleret.ffcam.fr/reservation-hg.html',resaHG:'https://refugechatelleret.ffcam.fr/reservation-hg.html',
+ tops:[{t:'Col de la Gandolière, vallon de la Gandolière',id:4111,dp:1500,sk:'2.2'},{t:'Brèche de la Meije, par les Étançons',id:346,dp:1644,sk:'2.2'}]},
+{id:297,n:'Refuge du Carrelet',alt:1909,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'La Bérarde (Saint-Christophe-en-Oisans)',
+ dep:'La Bérarde 1720 m → refuge : 1 h, +200 m ; utile quand la route est fermée à Pré Clot (Skitour)',la:44.9058,ln:6.31464,
+ gard:[],gtxt:'Gardiennage hivernal non publié ; refuge d\'hiver ouvert (15 places)',cap:70,
+ hiv:{cap:15,eq:'matelas, couvertures, table ; ni poêle, ni gaz, ni vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col du Chardon, versant N',id:2991,dp:1360,sk:'3.2'},{t:'Les Rouies, par le glacier du Chardon',id:1396,dp:1870,sk:'3.3'}]},
+{id:271,n:'Refuge de la Muzelle',alt:2115,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Vénosc (Bourg d\'Arud)',
+ dep:'Bourg d\'Arud 965 m → refuge 2115 m : ≈ +1150 m (GR 54) ; attention aux purges de l\'aiguille de Venosc (Skitour)',la:44.953,ln:6.09759,
+ gard:[],gtxt:'Gardé les week-ends de juin puis en continu de mi-juin à fin septembre ; refuge d\'hiver accessible en dessous',cap:77,
+ hiv:{cap:9,eq:'matelas, couvertures, gaz, gazinière, vaisselle, 1 table et 1 banc (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col de la Muzelle, par le lac de la Muzelle',id:2902,dp:1650,sk:'3.1'},{t:'Col Jean-Martin, par le vallon de la Muzelle',id:367,dp:2300,sk:'3.2'}]},
+{id:116,n:'Refuge de Temple-Écrins',alt:2410,m:'Écrins Nord / Oisans',g:'FFCAM',c:'La Bérarde (Saint-Christophe-en-Oisans)',
+ dep:'La Bérarde → refuge : 2 h 45, +700 m ; skis souvent portés dans les lacets en fin de saison (Skitour)',la:44.9042,ln:6.33273,
+ gard:[],gtxt:'Non gardé au printemps (risque d\'avalanche) : gardé à partir des derniers week-ends de mai sur réservation (06 86 01 52 49), puis en été',cap:48,
+ hiv:{cap:25,eq:'matelas, couvertures, table ; ni poêle, ni gaz, ni vaisselle (Skitour)',note:''},
+ resa:'https://refugetempleecrins.ffcam.fr/',resaHG:'https://refugetempleecrins.ffcam.fr/',
+ tops:[{t:'Col des Avalanches, versant sud-ouest',id:1528,dp:1790,sk:'3.1'},{t:'Col de la Temple, par le Glacier Noir',id:3030,dp:1450,sk:'4.2'}]},
+{id:372,n:'Refuge Albert 1er',alt:2707,m:'Mont-Blanc',g:'FFCAM',c:'Chamonix (Le Tour)',
+ dep:'Le Tour 1453 m → refuge : ≈ 1250 m, 3 à 4 h par la moraine (itinéraire recommandé au printemps) ; ou par les Grands Montets (Skitour)',la:45.9966,ln:6.98675,
+ gard:[['2027-03-13','2027-05-02']],gtxt:'13/03 → 02/05/2027 (FFCAM) ; gardé en été à partir de fin mai',cap:150,
+ hiv:{cap:30,eq:'matelas, couvertures, poêle à bois et bois, table ; vaisselle réduite (Skitour) • 8 € la nuit, réservation conseillée',note:'Capacité gardée : 150 d\'après lemontblanc.fr'},
+ resa:'https://refugealbert1er.ffcam.fr/',resaHG:'https://refugealbert1er.ffcam.fr/reservation-hg.html',
+ tops:[{t:'Tête Blanche, depuis le refuge Albert 1er (D+ depuis le refuge)',id:8139,dp:712,sk:'3.1'},{t:'Fenêtre du Tour, traversée NW → SE',id:8810,dp:2000,sk:'3.3'}]},
+{id:25,n:'Refuge des Conscrits',alt:2602,m:'Mont-Blanc',g:'FFCAM',c:'Les Contamines-Montjoie (Cugnon)',
+ dep:'Cugnon 1200 m → refuge : +1400 m, par Tré la Tête et le « mauvais pas » (Skitour)',la:45.787,ln:6.76604,
+ gard:[['2027-03-20','2027-05-02']],gtxt:'20/03 → 02/05/2027 (FFCAM)',cap:90,
+ hiv:{cap:10,eq:'refuge d\'hiver ouvert non gardé, matelas • 8 € dans le tronc ou par chèque au CAF de Saint-Gervais',note:'Skitour : 12 places'},
+ resa:'https://refugedesconscrits.ffcam.fr/',resaHG:'https://refugedesconscrits.ffcam.fr/',
+ tops:[{t:'Aiguille de la Bérangère, normale',id:1477,dp:2225,sk:'3.2'},{t:'Dômes de Miage, traversée des dômes',id:717,dp:2600,sk:'3.2'}]},
+{id:385,n:'Refuge des Grands Mulets',alt:3051,m:'Mont-Blanc',g:'FFCAM',c:'Chamonix (Plan de l\'Aiguille)',
+ dep:'Plan de l\'Aiguille 2310 m → refuge 3051 m : glacier des Bossons, ≈ +740 m ; matériel de glacier requis (Skitour)',la:45.8666,ln:6.86121,
+ gard:[['2027-03-30','2027-07-31']],approx:true,gtxt:'Fin mars → été (dates 2027 « à venir » chez la FFCAM ; 2026 : 30/03 → 31/07)',cap:68,
+ hiv:{cap:16,eq:'équipement non détaillé • réservation hors gardiennage obligatoire (justificatif délivré)',note:''},
+ resa:'https://refugedesgrandsmulets.ffcam.fr/',resaHG:'https://refugedesgrandsmulets.ffcam.fr/reservation-hg.html',
+ tops:[{t:'Mont Blanc, par les Grands Mulets (seul topo Skitour associé au refuge)',id:770,dp:3555,sk:'3.1'}]},
+{id:1,n:'Refuge des Cosmiques',alt:3613,m:'Mont-Blanc',g:'Privé & Parc National',c:'Chamonix (Aiguille du Midi)',
+ dep:'Aiguille du Midi 3842 m (téléphérique) → refuge : 45 min, arête effilée au départ (Skitour)',la:45.8732,ln:6.8856,
+ gard:[['2027-02-15','2027-09-30']],approx:true,gtxt:'Du 15/02 au 30/09 (année non précisée) ; réservation obligatoire : 06 76 74 26 32 ; refuge privé de la commune, géré par la Compagnie des guides',cap:130,
+ hiv:{cap:12,eq:'refuge Simond à proximité (12 places) ; bivouac possible au col du Midi (Skitour)',note:'Autre source : 120 places gardées'},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Brèche Puiseux, traversée W → E',id:716,dp:1060,sk:'3.2'},{t:'Mont Blanc du Tacul, face N par l\'épaule',id:2179,dp:750,sk:'3.3'}]},
+{id:190,n:'Refuge du Couvercle',alt:2687,m:'Mont-Blanc',g:'FFCAM',c:'Chamonix (Aiguille du Midi / Montenvers)',
+ dep:'Aiguille du Midi → Vallée Blanche → refuge : ≈ 600 m de D+ selon l\'itinéraire ; matériel de glacier requis (Skitour)',la:45.9102,ln:6.9653,
+ gard:[],gtxt:'Gardé à partir de début avril (dates 2027 « à venir » chez la FFCAM) ; refuge d\'hiver de 20 places ouvert',cap:120,
+ hiv:{cap:20,eq:'matelas, couvertures, table, vaisselle ; ni poêle ni gaz (Skitour) • réservation obligatoire hors gardiennage',note:''},
+ resa:'https://refugeducouvercle.ffcam.fr/',resaHG:'https://refugeducouvercle.ffcam.fr/index.php?alias=reservation-hg&_lang=FR',
+ tops:[{t:'Pointe Isabella, versant W',id:3070,dp:1700,sk:'3.3'},{t:'Col des Droites, face sud',id:7074,dp:1850,sk:'4.2'}]},
+{id:9,n:'Refuge de la Pra',alt:2105,m:'Belledonne / Sept-Laux',g:'FFCAM',c:'Revel (Freydières)',
+ dep:'Freydières 1130 m → refuge : +1000 m, 2 h 30 par le col de la Pra (Skitour)',la:45.1611,ln:5.9443,
+ gard:[['2027-02-26','2027-04-11']],gtxt:'26/02 → 11/04/2027 (FFCAM) ; réservations sur le site du refuge',cap:76,
+ hiv:{cap:18,eq:'matelas, couvertures, quelques couverts, assiettes et casseroles ; pas de poêle ni de gaz • 8 € la nuit • réservation obligatoire',note:''},
+ resa:'https://refugedelapra.ffcam.fr/',resaHG:'https://refugedelapra.ffcam.fr/reservation-hors-gardiennage.html',
+ tops:[{t:'Croix de Belledonne, par le lac des Doménons',id:197,dp:1800,sk:'2.3'},{t:'Grand Colon, combe nord-est',id:130,dp:1300,sk:'2.2'}]},
+{id:13,n:'Refuge Jean Collet',alt:1960,m:'Belledonne / Sept-Laux',g:'Privé & Parc National',c:'Saint-Mury-Monteymond (La Gorge)',
+ dep:'La Gorge 906 m → refuge 1960 m : ≈ +1050 m ; ou depuis Sainte-Agnès : 700 m, 2 h (Skitour)',la:45.1924,ln:5.96753,
+ gard:[],gtxt:'Gardé du 20/06 au 11/09 et week-ends de juin à septembre (refuge de la STD, dates Skitour) ; refuge d\'hiver ouvert',cap:34,
+ hiv:{cap:8,eq:'matelas (9), nombreuses couvertures, poêle, bois possible, table, vaisselle (Skitour)',note:''},
+ resa:'http://www.refugejeancollet.com',resaHG:'http://www.refugejeancollet.com',
+ tops:[{t:'Pic de la Pierre, depuis la gorge du Vors',id:8893,dp:1800,sk:'3.3'},{t:'Rocher de l\'Homme, tour des grandes Lances de Domène',id:6068,dp:2830,sk:'3.3'}]},
+{id:258,n:'Habert d\'Aiguebelle',alt:1740,m:'Belledonne / Sept-Laux',g:'Privé & Parc National',c:'Prabert (Olagneraie)',
+ dep:'Prabert 1220 m → refuge 1740 m : ≈ +520 m d\'après les altitudes ; route fermée aux véhicules du 15/11 au 15/03 en amont de l\'Olagneraie (Skitour)',la:45.2236,ln:6.02096,
+ gard:[['2026-12-01','2027-04-30']],approx:true,gtxt:'Ouvert l\'été et l\'hiver sur réservation uniquement (dates non publiées) • demi-pension 45 € • tél. 09 88 19 02 03',cap:20,
+ hiv:null,noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pas de la Coche, depuis Prabert',id:1370,dp:900,sk:'2.2'},{t:'Pic du Pin, tour Coche → Aigleton',id:94,dp:1180,sk:'2.2'}]},
+{id:480,n:'Refuge de la Pierre du Carré',alt:1761,m:'Belledonne / Sept-Laux',g:'Privé & Parc National',c:'Le Collet d\'Allevard (Super Collet)',
+ dep:'Super Collet 1630 m → refuge : 45 min de montée par les pistes (téléski du Soleil) puis 15 min de descente (Skitour)',la:45.3783,ln:6.1431,
+ gard:[],gtxt:'Dates de gardiennage non publiées ; refuge ouvert l\'hiver, accessible depuis les pistes du Collet d\'Allevard',cap:20,
+ hiv:{cap:20,eq:'matelas, couvertures, gaz/bois, table, vaisselle ; pas de poêle (Skitour)',note:'« une vingtaine » de places'},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Grand Charnier d\'Allevard, couloir NW en boucle',id:979,dp:1200,sk:'5.1'},{t:'Grand Charnier d\'Allevard, face nord',id:699,dp:1760,sk:'5.2'}]},
+{id:149,n:'Refuge du Merlet',alt:1941,m:'Belledonne / Sept-Laux',g:'Privé & Parc National',c:'Allevard (route forestière du Veyton)',
+ dep:'Route forestière du Veyton 620 m → refuge : accès pénible, ≈ 3 h 30 ; accès préférable depuis la Maurienne par le col du Merlet (Skitour)',la:45.3344,ln:6.1701,
+ gard:[],gtxt:'Refuge non gardé, 12 places',cap:12,
+ hiv:{cap:12,eq:'matelas, poêle et haches, vaisselle minimale ; pas de couvertures ; réserve de bois à économiser (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col du Merlet, versant ouest',id:2731,dp:1750,sk:'2.2'},{t:'Pic Nord du Merlet, grand tour par la combe du Merlet',id:51,dp:2000,sk:'2.3'}]},
+{id:11,n:'Refuge de l\'Oule (Antoine Cros)',alt:1836,m:'Belledonne / Sept-Laux',g:'Privé & Parc National',c:'Pinsot (La Bourgeat Noire)',
+ dep:'La Bourgeat Noire 1095 m → refuge : +700 m, 2 h par le GR ; Skitour signale (03/2026) la route de Gleyzin fermée après un glissement de terrain : à vérifier',la:45.3141,ln:6.13543,
+ gard:[],gtxt:'Gardé de juin à septembre par le berger ; refuge d\'hiver ouvert (7 € la nuit pour le bois héliporté) • tél. 04 76 13 53 15',cap:20,
+ hiv:{cap:20,eq:'matelas, couvertures, bois, poêle, table, vaisselle sommaire (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col de Morétan, par le refuge de l\'Oule',id:517,dp:1408,sk:'2.3'},{t:'Col du Gleysin, par le refuge de l\'Oule',id:513,dp:1490,sk:'2.3'}]},
+{id:66,n:'Refuge de Bostan-Tornay',alt:1763,m:'Aravis / Chablais / Haut-Giffre',g:'Privé & Parc National',c:'Samoëns (Les Allamands)',
+ dep:'Les Allamands 1096 m → refuge 1763 m : ≈ +670 m par la piste forestière (Skitour)',la:46.1238,ln:6.78,
+ gard:[],gtxt:'Ouvert l\'hiver sur réservation (dates non publiées) • tél. 07 63 44 79 16',cap:100,
+ hiv:{cap:30,eq:'matelas, couvertures, table ; ni poêle, ni gaz, ni vaisselle (Skitour)',note:'Skitour : 100 couchages gardés'},
+ resa:'http://www.lerefugedebostan.com',resaHG:'http://www.lerefugedebostan.com',
+ tops:[{t:'Col de Bostan, voie normale depuis les Allamands',id:842,dp:1200,sk:'2.1'},{t:'Tête de Bostan, voie normale depuis les Allamands',id:402,dp:1310,sk:'2.1'}]},
+{id:7,n:'Refuge du Folly',alt:1558,m:'Aravis / Chablais / Haut-Giffre',g:'Privé & Parc National',c:'Samoëns (Le Pied du Crêt)',
+ dep:'Le Pied du Crêt 889 m → refuge 1558 m : moins de 2 h, ≈ +670 m (Skitour)',la:46.103,ln:6.7724,
+ gard:[],gtxt:'Gardé du 15/06 au 30/09 ; refuge d\'hiver « 4 étoiles » ouvert • tél. 04 50 90 10 91',cap:60,
+ hiv:{cap:null,eq:'matelas, couvertures, gaz (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pointe de Bellegarde, par le lac des Chambres',id:2933,dp:1625,sk:'2.1'},{t:'Pointe Rousse des Chambres, par la combe d\'Oddaz',id:3013,dp:1663,sk:'2.1'}]},
+{id:220,n:'Refuge Gramusset (Pointe Percée)',alt:2164,m:'Aravis / Chablais / Haut-Giffre',g:'FFCAM',c:'Le Grand-Bornand (Les Troncs)',
+ dep:'Les Troncs (Lormay) 1101 m → refuge 2164 m : ≈ +1060 m ; parking interdit au-delà de l\'Auberge Nordique (Skitour)',la:45.9557,ln:6.5442,
+ gard:[],gtxt:'Gardé du 22/06 au 22/09 ; non gardé l\'hiver (refuge du CAF d\'Annecy) ; réservation obligatoire hors gardiennage',cap:48,
+ hiv:{cap:16,eq:'matelas, couvertures, poêle, gaz/bois, table, vaisselle (Skitour)',note:''},
+ resa:'https://refugelapointepercee.ffcam.fr/index.php?alias=reservation-hg&_lang=FR',resaHG:'https://refugelapointepercee.ffcam.fr/index.php?alias=reservation-hg&_lang=FR',
+ tops:[{t:'Pointe Percée, tour de la Pointe Percée',id:2556,dp:2200,sk:'3.1'},{t:'Pointe Percée, traversée des Aravis (multi-jours)',id:2460,dp:8800,sk:'5.2'}]},
+{id:93,n:'Refuge de Rosairy',alt:1610,m:'Aravis / Chablais / Haut-Giffre',g:'Privé & Parc National',c:'Thônes (Les Chappes)',
+ dep:'Les Chappes 950 m → refuge 1610 m : voie normale de la Tournette, dénivelé variable selon l\'enneigement du bas (Skitour)',la:45.8391,ln:6.2979,
+ gard:[['2026-12-01','2027-04-30']],approx:true,gtxt:'« Ouvert et gardé toutes saisons » (dates non publiées) ; réservation à confirmer auprès du refuge',cap:20,
+ hiv:{cap:20,eq:'20 matelas, 60 couvertures (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'La Tournette, versant NE (seul topo Skitour associé au refuge)',id:884,dp:1400,sk:'2.3'}]},
+{id:321,n:'Refuge Charles Dunant (Parmelan)',alt:1825,m:'Aravis / Chablais / Haut-Giffre',g:'Privé & Parc National',c:'Aviernoz',
+ dep:'Aviernoz 1040 m → refuge 1825 m : même itinéraire que la Tête du Parmelan (Skitour)',la:45.9463,ln:6.2398,
+ gard:[],gtxt:'Gardiennage hivernal non publié (refuge du CAF d\'Annecy : 04 50 09 82 09) ; 50 places gardées',cap:50,
+ hiv:{cap:10,eq:'ni matelas, ni couvertures, ni gaz, ni poêle, ni vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Tête du Parmelan, depuis Aviernoz (seul topo Skitour associé au refuge)',id:3321,dp:792,sk:'2.1'}]},
+{id:284,n:'Chalet de l\'Ubine (C\'Maclie)',alt:1500,m:'Aravis / Chablais / Haut-Giffre',g:'Privé & Parc National',c:'Vacheresse (La Revenette)',
+ dep:'La Revenette (≈ 1 km de Vacheresse) → chalet : 2 à 3 h, ≈ 8 km selon l\'enneigement (Skitour)',la:46.3068,ln:6.74356,
+ gard:[],gtxt:'Chalet non gardé sauf l\'été ; réservation obligatoire par ordre d\'inscription (le site indiqué par Skitour est ancien : contact à confirmer)',cap:20,
+ hiv:{cap:20,eq:'cuisine équipée, fourneau à bois et cuisinière propane, eau froide sur évier (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pointe de Lachau, traversée Bise – Ubine (seul topo Skitour associé au refuge)',id:4322,dp:1525,sk:'2.3'}]},
+{id:481,n:'Refuge du Creux de Lachat',alt:1361,m:'Bauges / Chartreuse',g:'Privé & Parc National',c:'Arith',
+ dep:'Arith 700 m → refuge 1361 m : ≈ +660 m, 1 h 30 par le GRP Tour des Bauges (Skitour, outmap)',la:45.7223,ln:6.03508,
+ gard:[['2026-12-15','2027-03-15']],approx:true,gtxt:'Gardé du 15/12 au 15/03 (année non précisée par les sources) ; réservation par téléphone uniquement : 06 23 36 65 75 ; repas ≈ 48 €',cap:19,
+ hiv:{cap:19,eq:'matelas, couvertures (Skitour) ; électricité limitée, pas d\'eau courante',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Crêt de la Dolca, par le Creux de Lachat',id:6824,dp:834,sk:'1.3'},{t:'Dôme de la Cochette, versant est',id:6812,dp:570,sk:'1.3'}]},
+{id:86,n:'Habert de Bovinant',alt:1626,m:'Bauges / Chartreuse',g:'Privé & Parc National',c:'Saint-Pierre-de-Chartreuse (Pont des Allemands)',
+ dep:'Pont des Allemands 813 m → habert 1626 m : ≈ +1200 m, ≈ 2 h ; pas du Loup avalancheux (Skitour)',la:45.3823,ln:5.8128,
+ gard:[],gtxt:'Cabane non gardée, ultra sommaire : 4 murs, un toit, sol en terre battue',cap:10,
+ hiv:{cap:10,eq:'ni matelas, ni couvertures, ni poêle, ni gaz, ni vaisselle ; presque un banc (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Grand Som, par la combe des Éparres',id:620,dp:1060,sk:'2.2'},{t:'Petit Som, depuis la Grande Chartreuse',id:252,dp:1000,sk:'2.3'}]},
+{id:60,n:'Refuge des Bannettes',alt:1710,m:'Bauges / Chartreuse',g:'Privé & Parc National',c:'Mont-Saint-Martin',
+ dep:'Mont-Saint-Martin 780 m → refuge 1710 m : +900 m environ, par le Pas de l\'Âne (Skitour)',la:45.3016,ln:5.69758,
+ gard:[],gtxt:'Cabane de bergers non gardée',cap:10,
+ hiv:{cap:10,eq:'6 matelas, poêle à bois (apporter du bois), 1 table et des bancs ; vaisselle vue en 2006 (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Grande Sure, en boucle par le col d\'Hurtières',id:498,dp:1450,sk:'2.2'},{t:'Rochers du Lorzier, en boucle',id:490,dp:1350,sk:'2.3'}]},
+{id:175,n:'Refuge de l\'Arpont',alt:2309,m:'Vanoise',g:'Privé & Parc National',c:'Termignon (Pont du Villard)',
+ dep:'Pont du Villard 1343 m → refuge 2309 m : ≈ 3 h (Skitour)',la:45.3191,ln:6.79362,
+ gard:[],gtxt:'Gardé au printemps (2026 : jusqu\'au 24/04 ; dates 2027 non publiées) ; gardé en été',cap:90,
+ hiv:{cap:24,eq:'équipement non renseigné sur Skitour',note:''},
+ resa:'https://www.refuges-vanoise.com/',resaHG:'https://www.refuges-vanoise.com/',
+ tops:[{t:'Col de Labby, traversée SW / NE Termignon (seul topo Skitour associé au refuge)',id:3975,dp:1778,sk:'3.1'}]},
+{id:587,n:'Refuge du Col du Palet',alt:2587,m:'Vanoise',g:'Privé & Parc National',c:'Champagny-le-Haut',
+ dep:'Le Laisonnay 1554 m → refuge : par la Glière puis le col de la Croix des Frêtes (2647 m), refuge 15 min derrière le col (Skitour)',la:45.4583,ln:6.86113,
+ gard:[['2027-02-15','2027-04-30']],approx:true,gtxt:'Gardé de mi-février à fin avril, 7 j/7 (année non précisée) ; pas de refuge d\'hiver en gestion libre : hébergement uniquement quand les gardiens sont là ; gardé de mi-juin à fin septembre',cap:47,
+ hiv:null,
+ resa:'http://refuge-coldupalet.vanoise.com',resaHG:'http://refuge-coldupalet.vanoise.com',
+ tops:[]},
+{id:188,n:'Refuge de la Martin',alt:2154,m:'Vanoise',g:'Privé & Parc National',c:'Sainte-Foy-Tarentaise (La Gurraz)',
+ dep:'La Gurraz 1610 m → refuge 2154 m : ≈ +540 m ; une grosse avalanche à traverser (Skitour)',la:45.5236,ln:6.90028,
+ gard:[],gtxt:'Refuge non gardé, 34 couchages ; pas de refuge d\'hiver séparé référencé : ouverture hivernale à confirmer',cap:34,
+ hiv:{cap:34,eq:'équipement non renseigné sur Skitour ; « refuge sympa et assez peu fréquenté »',note:'ouverture hivernale à confirmer'},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Dôme de la Sache, boucle Martin – Gurraz',id:2147,dp:2000,sk:'3.1'},{t:'Dôme de la Sache, versant NE',id:1607,dp:2000,sk:'3.1'}]},
+{id:379,n:'Refuge de Turia',alt:2428,m:'Vanoise',g:'FFCAM',c:'Sainte-Foy-Tarentaise (La Gurraz)',
+ dep:'La Gurraz 1610 m → refuge 2428 m : 2 h, +820 m par le GR en direction du Grand Col (Skitour)',la:45.5534,ln:6.87354,
+ gard:[],gtxt:'Refuge non gardé du CAF ; pas de local d\'hiver séparé (ouverture hivernale à confirmer)',cap:19,
+ hiv:{cap:19,eq:'gaz, bois, poêle, vaisselle, couvertures • 7 € la nuit (CAF) (Skitour)',note:'ouverture hivernale à confirmer'},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Grand Col, couloir NE',id:8854,dp:1330,sk:'3.2'},{t:'Dôme de la Sache, boucle Martin – Gurraz',id:2147,dp:2000,sk:'3.1'}]},
+{id:388,n:'Refuge du Grand Plan',alt:2300,m:'Vanoise',g:'Privé & Parc National',c:'Courchevel 1850',
+ dep:'Courchevel 1850 (1750 m) → refuge : ≈ +700 m ; accessible par gravité depuis les pistes menant au col de Chanrossa (Skitour)',la:45.3609,ln:6.65881,
+ gard:[],gtxt:'Refuge communal gardé du 17/06 au 13/09 seulement ; pas de refuge d\'hiver : fermé l\'hiver',cap:25,
+ hiv:null,
+ resa:'https://www.refugegrandplan.fr/',resaHG:'https://www.refugegrandplan.fr/',
+ tops:[{t:'Col du Mone, traversée W > E',id:5646,dp:800,sk:'2.3'},{t:'Dôme de Polset, depuis Courchevel 1650',id:4670,dp:3420,sk:'2.3'}]},
+{id:101,n:'Refuge du Roc de la Pêche',alt:1910,m:'Vanoise',g:'Privé & Parc National',c:'Pralognan-la-Vanoise',
+ dep:'Pralognan (Le Plan) 1410 m → refuge : 2 h, +400 m (Skitour)',la:45.3278,ln:6.6912,
+ gard:[['2026-01-01','2027-12-31']],gtxt:'Auberge de montagne ouverte toute l\'année (60 places en demi-pension et 10 en gîte) • tél. 04 79 08 79 75',cap:70,
+ hiv:null,noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col de Chavière, versant N depuis Pralognan',id:1718,dp:1400,sk:'2.2'},{t:'Pointe de l\'Observatoire, par le vallon du Rosoire',id:6237,dp:1700,sk:'2.3'}]},
+{id:55,n:'Refuge des Écrins',alt:3175,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Pelvoux (Pré de Madame Carle)',
+ dep:'Pré de Madame Carle 1874 m (route fermée en hiver à Pelvoux, ouverte vers début mai) → refuge 3175 m par le glacier Blanc (Skitour)',la:44.9473,ln:6.38302,
+ gard:[['2027-03-20','2027-09-26']],gtxt:'20/03 → 26/09/2027 (FFCAM) • tél. 09 82 12 70 85',cap:120,
+ hiv:{cap:35,eq:'matelas, couvertures, table, vaisselle (Skitour)',note:''},
+ resa:'https://refugedesecrins.ffcam.fr/',resaHG:'https://refugedesecrins.ffcam.fr/',
+ tops:[{t:'Dôme des Écrins, versant N depuis le Pré de Madame Carle',id:220,dp:2175,sk:'3.2'},{t:'Pic de Neige Cordier, par le col Émile Pic',id:4680,dp:1740,sk:'3.1'}]},
+{id:56,n:'Refuge du Glacier Blanc',alt:2542,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Pelvoux (Pré de Madame Carle)',
+ dep:'Pré de Madame Carle 1874 m (route fermée en hiver à Pelvoux) → refuge 2542 m : ≈ +670 m (Skitour)',la:44.9376,ln:6.4118,
+ gard:[],gtxt:'Gardiennage de printemps : dates 2027 non vérifiées (refuge FFCAM) ; refuge d\'hiver ouvert • tél. 04 92 23 50 24',cap:135,
+ hiv:{cap:35,eq:'2 dortoirs, salle commune, matelas, couvertures, table ; ni gaz, ni bois, ni poêle, ni vaisselle (Skitour)',note:''},
+ resa:'https://refugeduglacierblanc.ffcam.fr/',resaHG:'https://refugeduglacierblanc.ffcam.fr/',
+ tops:[{t:'Col du Monêtier, traversée E → O',id:1508,dp:1870,sk:'2.3'},{t:'Roche Faurio, par le glacier Blanc',id:382,dp:1850,sk:'3.3'}]},
+{id:181,n:'Refuge du Sélé',alt:2626,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Pelvoux (Ailefroide)',
+ dep:'Ailefroide 1522 m (route fermée en hiver à Pelvoux les Claux) → refuge d\'hiver 2626 m ; passage de la barre de l\'Ouro (Skitour)',la:44.8745,ln:6.3838,
+ gard:[],gtxt:'Refuge non gardé : seul le refuge d\'hiver est ouvert',cap:27,
+ hiv:{cap:27,eq:'matelas, couvertures, table ; ni gaz, ni bois, ni poêle, ni vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col du Sélé, versant est',id:2069,dp:1760,sk:'3.3'},{t:'Col du Glacier Noir, depuis le refuge du Sélé (D+ depuis le refuge)',id:2200,dp:1960,sk:'3.3'}]},
+{id:142,n:'Refuge du Pelvoux',alt:2700,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Pelvoux (Ailefroide)',
+ dep:'Ailefroide 1522 m → refuge : ≈ +1200 m (1500 m depuis Pelvoux si la route n\'est pas déneigée ; elle rouvre vers la mi-avril) (Skitour)',la:44.8826,ln:6.4056,
+ gard:[],gtxt:'Gardiennage hivernal non publié ; refuge d\'hiver de 10 places hors gardiennage',cap:58,
+ hiv:{cap:10,eq:'10 couchettes avec 2 couvertures chacune, table, une casserole avec couvercle ; ni gaz, ni bois, ni poêle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Mont Pelvoux, par le couloir Coolidge',id:1683,dp:2430,sk:'4.2'},{t:'Mont Pelvoux, traversée',id:4118,dp:2500,sk:'4.3'}]},
+{id:122,n:'Refuge du Pigeonnier',alt:2423,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'La Chapelle-en-Valgaudemar (Gioberney)',
+ dep:'Chalet du Gioberney 1642 m (route fermée en hiver après la cascade du Casset, 1180 m) → refuge : 1 à 2 h (Skitour)',la:44.8548,ln:6.28511,
+ gard:[],gtxt:'Gardé en continu de mi-juin à mi-septembre (+ week-ends de mai et juin sur réservation) ; refuge d\'hiver « grand luxe » • tél. 04 92 55 27 82',cap:52,
+ hiv:{cap:20,eq:'matelas, couvertures, gaz/bois, poêle, table, vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Les Rouies, sud',id:1542,dp:1947,sk:'3.3'},{t:'Les Rouies, traversée intégrale du massif des Écrins S > N (multi-jours)',id:7027,dp:10100,sk:'3.3'}]},
+{id:120,n:'Refuge des Souffles',alt:1975,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Valbonnais (Villar-Loubière)',
+ dep:'Villar-Loubière 1040 m → refuge 1975 m : ≈ +825 m, 2 h par le GR 54 (Skitour)',la:44.8448,ln:6.1466,
+ gard:[],gtxt:'Gardiennage hivernal non publié (refuge du CAF de Gap : 04 92 51 55 14) ; refuge d\'hiver ouvert',cap:30,
+ hiv:{cap:18,eq:'matelas, couettes, gaz/bois, poêle, table, vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col de la Sée, versant sud',id:1533,dp:1730,sk:'3.1'},{t:'Pic Turbat, versant sud-ouest',id:2700,dp:2000,sk:'3.1'}]},
+{id:119,n:'Refuge d\'Olan',alt:2344,m:'Écrins Nord / Oisans',g:'FFCAM',c:'La Chapelle-en-Valgaudemar',
+ dep:'La Chapelle-en-Valgaudemar 1100 m → refuge 2344 m : 3 h par le sentier d\'été (Skitour)',la:44.8414,ln:6.2047,
+ gard:[],gtxt:'Gardiennage hivernal non publié ; refuge d\'hiver ouvert',cap:54,
+ hiv:{cap:18,eq:'matelas, couvertures, table, vaisselle ; ni gaz, ni bois, ni poêle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pic Turbat, traversée E-W',id:1532,dp:1900,sk:'3.3'},{t:'Cime du Vallon, versant sud-ouest',id:178,dp:2300,sk:'4.1'}]},
+{id:113,n:'Refuge de Font Turbat',alt:2169,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Valjouffrey (Le Désert)',
+ dep:'Le Désert-en-Valjouffrey 1260 m → refuge 2169 m : +900 m, 3 h (Skitour)',la:44.8649,ln:6.17774,
+ gard:[],gtxt:'Gardé du 13/06 au 12/09 (dates Skitour) ; l\'hiver on entre par la fenêtre côté sud (porte principale condamnée) • tél. 04 76 30 29 23',cap:39,
+ hiv:{cap:12,eq:'matelas, couvertures, poêle, bois, 1 table, 2 bancs, quelques couverts et gamelles • 8 € la nuit (Skitour)',note:''},
+ resa:'https://refugefontturbat.ffcam.fr/',resaHG:'https://refugefontturbat.ffcam.fr/',
+ tops:[{t:'Col d\'Entre Pierroux, depuis le Désert-en-Valjouffrey',id:1300,dp:1900,sk:'2.3'},{t:'Col Turbat, face nord',id:8541,dp:1420,sk:'4.3'}]},
+{id:112,n:'Refuge des Bans',alt:2083,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Vallouise (Pont des Places)',
+ dep:'Pont des Places 1237 m (ou Entre les Aygues 1624 m en début et fin de saison) → refuge 2083 m par le vallon des Bans (Skitour)',la:44.8344,ln:6.3613,
+ gard:[],gtxt:'Refuge non gardé en hiver ; refuge d\'hiver ouvert (22 places)',cap:22,
+ hiv:{cap:22,eq:'matelas, couvertures, table, vaisselle ; ni gaz, ni bois, ni poêle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pas des Aupillous / col du Sellar, versant est',id:8907,dp:1483,sk:'3.2'},{t:'Col du Riou Blanc, des Bans à Ailefroide',id:5195,dp:2300,sk:'3.3'}]},
+{id:92,n:'Refuge de l\'Aigle',alt:3450,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Villar-d\'Arêne',
+ dep:'Villar-d\'Arêne 1630 m → refuge 3450 m : 1800 m, 6 h ; matériel de glacier requis (Skitour)',la:45.0111,ln:6.32467,
+ gard:[],gtxt:'Gardiennage 2027 « à venir » chez la FFCAM ; refuge d\'hiver ouvert (20 places)',cap:20,
+ hiv:{cap:20,eq:'matelas, couvertures, table ; ni gaz, ni bois, ni poêle, ni vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Meije Orientale, par le glacier du Tabuchet',id:201,dp:2250,sk:'3.1'},{t:'Meije Orientale, par le glacier de l\'Homme',id:1493,dp:2230,sk:'3.3'}]},
+{id:89,n:'Refuge de l\'Alpe du Pin',alt:1805,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Saint-Christophe-en-Oisans (Les Granges)',
+ dep:'Les Granges 1340 m → refuge 1805 m : +530 m, 1 h 30 ; itinéraire exposé en hiver, rarement skiable (Skitour)',la:44.9449,ln:6.1745,
+ gard:[],gtxt:'Non gardé l\'hiver ; éventuellement gardé au printemps sur réservation (se renseigner à La Cordée, Saint-Christophe)',cap:20,
+ hiv:{cap:20,eq:'matelas, couvertures, table ; ni gaz, ni bois, ni poêle, ni vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Col du Salude, versant est par la Mariande',id:2815,dp:1900,sk:'4.1'},{t:'Tête de Lauranoure, sommet central, voie normale',id:1325,dp:1990,sk:'4.1'}]},
+{id:51,n:'Refuge de Chabournéou',alt:2020,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'La Chapelle-en-Valgaudemar (Gioberney)',
+ dep:'Chalet du Gioberney 1571 m (route fermée en hiver après la cascade du Casset, 1180 m) → refuge 2020 m par le sentier du Ministre (Skitour)',la:44.81,ln:6.3152,
+ gard:[],gtxt:'Gardiennage hivernal non publié ; refuge d\'hiver ouvert (32 places) • tél. 04 92 55 27 80',cap:44,
+ hiv:{cap:32,eq:'matelas, couvertures, table ; ni gaz, ni bois, ni poêle, ni vaisselle (Skitour)',note:''},
+ resa:'http://www.chabourneou.fr',resaHG:'http://www.chabourneou.fr',
+ tops:[{t:'Pas des Aupillous, versant ouest',id:1475,dp:1530,sk:'3.2'},{t:'Pic Jocelme, versant sud',id:378,dp:1900,sk:'3.3'}]},
+{id:563,n:'Refuge de Vallonpierre',alt:2271,m:'Écrins Nord / Oisans',g:'FFCAM',c:'La Chapelle-en-Valgaudemar (Le Casset)',
+ dep:'Le Casset 1150 m → refuge 2271 m par le refuge du Clot Xavier Blanc puis le Clot Cuvier ; itinéraire assez raide (Skitour)',la:44.7985,ln:6.28918,
+ gard:[],gtxt:'Gardiennage hivernal non publié (refuge du CAF de Gap) ; refuge d\'hiver ouvert (19 places)',cap:39,
+ hiv:{cap:19,eq:'matelas, couvertures, gaz/bois, poêle, table (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Aiguille de Morges, boucle horaire et sommet',id:1974,dp:2300,sk:'4.2'},{t:'Sirac, grand tour par le col du Loup du Valgo',id:7569,dp:4600,sk:'3.3'}]},
+{id:245,n:'Refuge du Pré de la Chaumette',alt:1805,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Champoléon (Les Baumes)',
+ dep:'Les Baumes 1350 m (route fermée en hiver) → refuge 1805 m : 2 h 30, +450 m ; depuis le parking des Auberts (printemps) : 1 h 30, +320 m (Skitour)',la:44.7653,ln:6.32757,
+ gard:[],gtxt:'Gardé du 15/06 au 15/09 (première quinzaine de juin et deuxième de septembre sur réservation) ; refuge d\'hiver ouvert',cap:60,
+ hiv:{cap:15,eq:'matelas, couvertures, poêle et bois (pas de gaz), une table ; pas de vaisselle (Skitour)',note:''},
+ resa:'http://www.refugeprelachaumette.fr',resaHG:'http://www.refugeprelachaumette.fr',
+ tops:[{t:'Col du Cheval de Bois, versant NE',id:2666,dp:1150,sk:'2.2'},{t:'Col de la Vallette, versant est',id:2667,dp:1310,sk:'2.3'}]},
+{id:242,n:'Refuge du Clot Xavier Blanc',alt:1397,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'La Chapelle-en-Valgaudemar (Rif du Sap)',
+ dep:'Rif du Sap 1420 m → refuge : 45 min, +300 m par la route du Gioberney (Skitour)',la:44.8292,ln:6.27541,
+ gard:[],gtxt:'Gardé du 15/06 au 15/09, sur réservation à partir du 15/04 • tél. 04 92 55 27 90',cap:48,
+ hiv:{cap:8,eq:'matelas, couvertures, bois, poêle, vaisselle ; table à l\'extérieur (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pic Jocelme, couloir nord-ouest (seul topo Skitour associé au refuge)',id:3035,dp:1800,sk:'5.3'}]},
+{id:159,n:'Gîte-refuge de l\'École (Dormillouse)',alt:1700,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Freissinières (Les Mensals)',
+ dep:'Les Mensals 1330 m → Dormillouse 1700 m : +400 m par la route non déneigée puis les pentes est (Skitour)',la:44.7375,ln:6.44472,
+ gard:[['2026-01-01','2027-12-31']],gtxt:'Gîte ouvert hiver comme été : réservation par téléphone (M. Baridon : 04 92 20 90 01) ; chauffage central au bois, douches chaudes',cap:14,
+ hiv:{cap:14,eq:'matelas, couettes, gaz/bois, poêle, table, vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Crête des Lauzes Rousses, traversée Prapic / Dormillouse (seul topo Skitour associé au gîte)',id:2012,dp:1400,sk:'2.1'}]},
+{id:39,n:'Cabane de la Barre',alt:2203,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Orcières (Prapic)',
+ dep:'Prapic 1550 m → cabane 2203 m : ≈ +650 m par le Saut du Laire (Skitour)',la:44.6644,ln:6.4051,
+ gard:[],gtxt:'Cabane / bivouac non gardé de 6 places, sans équipement',cap:6,
+ hiv:{cap:6,eq:'ni matelas, ni couvertures, ni gaz, ni bois, ni poêle, ni table, ni vaisselle (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pointe des Rougnous, par la combe des Rougnous',id:396,dp:1193,sk:'2.1'},{t:'Grand Pinier, boucle par Lauzes Rousses et vallon de Chichin',id:5640,dp:2715,sk:'3.1'}]},
+{id:510,n:'Cabane de Palluel',alt:2172,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Freissinières (Les Mensals)',
+ dep:'Les Mensals 1330 m → Dormillouse → cabane : route 3 km plate puis sentier d\'été vers le sud (Skitour)',la:44.7303,ln:6.43032,
+ gard:[],gtxt:'Cabane de berger de 4 places : exclusivement réservée au berger en période d\'estive',cap:4,
+ hiv:{cap:4,eq:'matelas, gaz/bois, poêle, table, vaisselle ; pas de couvertures (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Grand Pinier, versant est',id:1328,dp:1790,sk:'3.3'},{t:'Petit Pinier, par le col est 3030 m',id:4745,dp:1870,sk:'3.3'}]},
+{id:482,n:'Cabane Saint-Clément',alt:1885,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Châteauroux-les-Alpes (Serre Buzard)',
+ dep:'Serre Buzard 1300 m (terminus de la route déneigée) → cabane 1885 m par le vallon de Couleau (Skitour)',la:44.6796,ln:6.50796,
+ gard:[],gtxt:'Cabane non gardée de 3 couchages (3 à 5 places d\'hiver)',cap:3,
+ hiv:{cap:5,eq:'matelas, quelques couvertures (5 au plus), poêle à bois, bois autour de la cabane, table, bancs, quelques ustensiles (Skitour)',note:'3 couchages ; un matelas supplémentaire dans le grenier'},noresa:true,
+ resa:'',resaHG:'',
+ tops:[]},
+{id:445,n:'Cabane du Jas Lacroix',alt:1946,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Vallouise (Pont des Places)',
+ dep:'Pont des Places 1237 m → Entre les Aygues 1624 m puis vallon : +709 m, 2 à 3 h ; vallon souvent entravé d\'avalanches (Skitour)',la:44.8054,ln:6.37415,
+ gard:[],gtxt:'Abri ouvert été comme hiver (partie de la cabane du berger), équipement sommaire',cap:5,
+ hiv:{cap:5,eq:'3 matelas à l\'étage, une table et deux bancs ; ni couvertures, ni gaz, ni bois, ni poêle ; eau à proximité (Skitour)',note:''},noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Pic Jocelme, face NE en boucle (seul topo Skitour associé à la cabane)',id:5197,dp:2150,sk:'3.3'}]},
+{id:429,n:'Chalet Alpin de la Bérarde (CAF)',alt:1740,m:'Écrins Nord / Oisans',g:'FFCAM',c:'La Bérarde (Saint-Christophe-en-Oisans)',
+ dep:'La Bérarde 1720 m (route ouverte en général fin mars) : accès selon la fermeture de la route (Skitour)',la:44.9325,ln:6.29347,
+ gard:[],gtxt:'Gardé au printemps et en été (Skitour : 27/03 → 30/05, dates de 2020 ; dates 2027 non vérifiées) ; refuge d\'hiver de 19 places ouvert hors gardiennage • tél. 04 76 79 53 83',cap:61,
+ hiv:{cap:19,eq:'matelas, couvertures, gazinière ; ni gaz ni bois ; seulement une casserole pour fondre la neige (Skitour)',note:''},
+ resa:'https://chaletlaberarde.ffcam.fr/',resaHG:'https://chaletlaberarde.ffcam.fr/',
+ tops:[{t:'Les Bans, sommet sud, couloir Macho (seul topo Skitour associé au chalet)',id:5242,dp:1850,sk:'5.4'}]},
+{id:400,n:'Refuge Évariste Chancel',alt:2508,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'La Grave (Les Vallons de la Meije)',
+ dep:'La Grave 1450 m → refuge 2508 m par la piste de ski des vallons de la Meije puis le lac de Puy Vachier (Skitour)',la:45.0269,ln:6.27114,
+ gard:[],gtxt:'Refuge « halte des skieurs de la station de la Meije » : dates d\'ouverture non publiées ; pas de refuge d\'hiver',cap:10,
+ hiv:null,noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Dôme de la Lauze, normale par le lac de Puy Vachier (seul topo Skitour associé au refuge)',id:4320,dp:2418,sk:'2.2'}]},
+{id:430,n:'Chalet Alpin de l\'Eychauda (CAF)',alt:1267,m:'Écrins Nord / Oisans',g:'FFCAM',c:'Pelvoux (Le Sarret)',
+ dep:'Pelvoux – Le Sarret 1267 m : parking à l\'embranchement de la route de l\'Eychauda (Skitour)',la:44.8606,ln:6.49232,
+ gard:[['2026-01-01','2027-12-31']],gtxt:'Centre CAF ouvert et gardé toute l\'année : 76 places en 19 chambres de 4 (hébergement et restauration)',cap:76,
+ hiv:null,noresa:true,
+ resa:'',resaHG:'',
+ tops:[]},
+{id:554,n:'Chalet-refuge de Chamoissière',alt:2106,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Villar-d\'Arêne (Pont d\'Arsine)',
+ dep:'Pont d\'Arsine 1667 m → chalet 2106 m : 1 h 30, +350 m par le GR 54 et le Pas d\'Anna Falque (Skitour)',la:44.9955,ln:6.38539,
+ gard:[],gtxt:'Dates d\'ouverture non publiées sur Skitour : contacter le chalet-refuge (06 30 34 04 04 / 06 85 54 42 33) ; pas de refuge d\'hiver',cap:19,
+ hiv:null,
+ resa:'http://www.chaletrefugedechamoissiere.fr',resaHG:'http://www.chaletrefugedechamoissiere.fr',
+ tops:[{t:'Clot du Pavé, pointe 3146, couloir sud',id:8180,dp:1500,sk:'4.3'},{t:'Col du Glacier d\'Arsine, couloir nord',id:8114,dp:1600,sk:'5.3'}]},
+{id:23,n:'Refuge communal des Sources',alt:2268,m:'Écrins Nord / Oisans',g:'Privé & Parc National',c:'Villard-Notre-Dame',
+ dep:'Villard-Notre-Dame 1500 m → refuge 2268 m par le vallon du Rochail (Skitour)',la:44.9942,ln:6.02889,
+ gard:[],gtxt:'Refuge communal fermé été comme hiver (Skitour) • mairie : 04 76 80 26 98',cap:15,
+ hiv:null,noresa:true,
+ resa:'',resaHG:'',
+ tops:[{t:'Le Rochail, tour du Rochail par la brèche de Malhaubert',id:7379,dp:2500,sk:'4.1'},{t:'Le Rochail, voie de l\'ancien glacier rampant',id:65,dp:1600,sk:'4.1'}]},
+];
+const MASSIFS=['Tous',...new Set(R.map(r=>r.m))];
+const $=id=>document.getElementById(id);
+const COL={vert:'#10b981',orange:'#f59e0b',gris:'#64748b',rouge:'#ef4444'};
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+/* Les dates de gardiennage ne couvrent que la saison de ski de randonnée 2026-2027 */
+const SEASON=['2026-12-01','2027-05-31'];
+$('date').min=SEASON[0];$('date').max=SEASON[1];
+{const t=new Date().toISOString().slice(0,10);$('date').value=t<SEASON[0]?SEASON[0]:t>SEASON[1]?SEASON[0]:t}
+$('massif').innerHTML=MASSIFS.map(m=>`<option>${m}</option>`).join('');
+$('count').textContent=`${R.length} refuges référencés – données relevées en ${DATA_DATE}.`;
+$('disclaimer').innerHTML=SIMULATION
+  ? '⚠️ <b>Mode démonstration :</b> les places libres sont une estimation simulée (aucune donnée temps réel).'
+  : '⚠️ Les places indiquées sont la <b>capacité</b> du refuge, pas la disponibilité : réservez et vérifiez le planning sur le site officiel du refuge.';
+$('legend').innerHTML=
+  `<span class="dot" style="background:${COL.vert}"></span>${SIMULATION?'Gardé, au moins 10 places libres (estim.)':'Gardé à cette date'} &nbsp; `+
+  (SIMULATION?`<span class="dot" style="background:${COL.orange}"></span>Gardé, peu de places (estim.) &nbsp; `:'')+
+  `<span class="dot" style="background:${COL.gris}"></span>Non gardé : refuge d'hiver ouvert &nbsp; `+
+  `<span class="dot" style="background:${COL.rouge}"></span>Fermé / complet sur cette date`;
+
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
+function isGarde(r,d){
+  return r.gard.some(w=>d>=w[0]&&d<=w[1])||(r.gardWE&&d>=r.gardWE[0]&&d<=r.gardWE[1]&&[0,6].includes(new Date(d).getDay()));
+}
+function status(r,d){
+  if(isGarde(r,d)){
+    if(!SIMULATION)return{k:'vert',c:COL.vert,t:'Gardé',free:r.cap};
+    const wd=new Date(d).getDay(), wk=(wd===5||wd===6)?18:0;
+    const occ=Math.min(100,35+hash(r.n+d)%55+wk);
+    const free=Math.round(r.cap*(100-occ)/100);
+    if(free<1)return{k:'rouge',c:COL.rouge,t:'Complet / Fermé',free:0};
+    if(free>=10)return{k:'vert',c:COL.vert,t:'Gardé',free};
+    return{k:'orange',c:COL.orange,t:'Gardé – peu de places',free};
+  }
+  const w=r.hiv&&r.hiv.win;
+  if(r.hiv&&(!w||(d>=w[0]&&d<=w[1])))return{k:'gris',c:COL.gris,t:'Non gardé / Refuge d\'hiver',free:r.hiv.cap||0};
+  return{k:'rouge',c:COL.rouge,t:'Fermé à cette date',free:0};
+}
+function resaInfo(r,s){
+  if(r.noresa)return{href:SK+'refuges/'+r.id,label:'Infos &amp; contact (fiche Skitour)'};
+  return{href:s.k==='gris'?r.resaHG:r.resa,label:r.resaLabel||(s.k==='gris'?'Réserver le refuge d\'hiver':'Réserver (site officiel)')};
+}
+/* Tri : 1) refuges gardés (le plus de places d'abord) 2) refuges non gardés (capacité décroissante) 3) fermés / complets */
+const ORD={vert:0,orange:0,gris:1,rouge:2};
+function filtered(){
+  const d=$('date').value,q=$('q').value.toLowerCase(),m=$('massif').value,gs=$('gest').value;
+  return R.filter(r=>(m==='Tous'||r.m===m)&&(gs==='Tous'||r.g===(gs==='FFCAM'?'FFCAM':'Privé & Parc National'))
+   &&(!q||(r.n+' '+r.c+' '+r.tops.map(t=>t.t).join(' ')).toLowerCase().includes(q)))
+   .map(r=>({r,s:status(r,d)}))
+   .sort((a,b)=>ORD[a.s.k]-ORD[b.s.k]||(ORD[a.s.k]<2?b.s.free-a.s.free:a.r.n.localeCompare(b.r.n,'fr')));
+}
+function placesTxt(r,s){
+  if(s.k==='gris')return `Local d'hiver : <b>${r.hiv.cap?r.hiv.cap+' places':'capacité non publiée'}</b>`;
+  if(s.k==='rouge')return 'Aucune place à cette date';
+  return SIMULATION?`≈ <b>${s.free} places restantes</b> (estimation fictive)`:`Capacité : <b>${r.cap} places</b> <span class="text-xs text-slate-500">(disponibilité à vérifier)</span>`;
+}
+
+/* ---- Carte : fonds de carte + repli automatique si un fournisseur est bloqué ---- */
+const map=L.map('map').setView([45.6,6.6],8);
+const T={'Voyager':L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}),
+ 'OpenTopoMap':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap, SRTM, OpenTopoMap'}),
+ 'Esri':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'© Esri'})};
+const ORDER=['Voyager','OpenTopoMap','Esri'];
+let cur=null,curName='',errN=0,okN=0,tried=new Set();
+function useLayer(k){if(cur)map.removeLayer(cur);cur=T[k].addTo(map);curName=k;errN=0;okN=0;tried.add(k);$('mapnote').classList.add('hidden')}
+Object.entries(T).forEach(([k,l])=>{
+  l.on('tileload',()=>{if(k===curName){okN++;$('mapnote').classList.add('hidden')}});
+  l.on('tileerror',()=>{if(k!==curName||okN>0)return;if(++errN===4){const n=ORDER.find(x=>!tried.has(x));n?useLayer(n):$('mapnote').classList.remove('hidden')}});
+});
+useLayer('Voyager');
+$('tiles').innerHTML=Object.keys(T).map(k=>`<button data-k="${k}" class="px-2 py-1 bg-white border rounded">${k}</button>`).join('');
+$('tiles').onclick=e=>{const k=e.target.dataset.k;if(k){tried=new Set();useLayer(k)}};
+const layer=L.layerGroup().addTo(map);
+
+function cardHTML(r,s){
+  const ri=resaInfo(r,s);
+  return `<article class="bg-white rounded-lg shadow p-3 border-l-4" style="border-left-color:${s.c}">
+  <div class="flex justify-between gap-2"><div><h2 class="font-bold">${r.n}</h2>
+  <p class="text-xs text-slate-500">${r.alt} m • ${r.m} • ${r.g} • départ ${r.c}<br>${r.dep}</p></div>
+  <span class="text-white text-xs px-2 py-1 rounded h-fit whitespace-nowrap" style="background:${s.c}">${s.t}</span></div>
+  <p class="text-sm mt-2">${placesTxt(r,s)}${s.k==='gris'?` — ${r.hiv.eq}${r.hiv.note?` <span class="text-xs text-slate-400">(${r.hiv.note})</span>`:''}`:''}</p>
+  <p class="text-xs text-slate-500 mt-1">Gardiennage : ${r.gtxt} • capacité gardée : ${r.cap} • local d'hiver : ${r.hiv?(r.hiv.cap?r.hiv.cap+' places':'capacité non publiée'):'aucun'}${r.approx?' • <span class="text-amber-600">dates approximatives</span>':''}</p>
+  <div class="mt-2 bg-slate-50 rounded p-2 text-sm"><b>${r.tops.length?'Top 2 classiques Ski de Rando (Skitour)':'Aucun topo Skitour associé à ce refuge'}</b>
+  ${r.tops.map(t=>`<div class="flex justify-between gap-2"><span>${t.t} <span class="text-xs text-slate-500">D+ ${t.dp} m (topo) • Ski ${t.sk}</span></span><a class="text-blue-600 underline text-xs shrink-0" target="_blank" rel="noopener" href="${SK}topos/${t.id}">topo ↗</a></div>`).join('')}
+  <a class="text-blue-600 underline text-xs" target="_blank" rel="noopener" href="${SK}refuges/${r.id}">Fiche refuge Skitour ↗</a></div>
+  <div class="flex gap-2 mt-2"><a href="${ri.href}" target="_blank" rel="noopener" class="flex-1 text-center bg-slate-900 text-white rounded p-2 text-sm">${ri.label}</a>
+  <button data-c="${r.la},${r.ln}" class="border rounded px-3 text-sm" aria-label="Centrer ${r.n} sur la carte">📍 Carte</button></div></article>`;
+}
+function popupHTML(r,s){
+  const ri=resaInfo(r,s);
+  const lk='style="color:#2563eb;text-decoration:underline"';
+  const links=`<a href="${SK}refuges/${r.id}" target="_blank" rel="noopener" ${lk}>Fiche Skitour ↗</a>`+
+    (r.noresa?'':` &nbsp;•&nbsp; <a href="${ri.href}" target="_blank" rel="noopener" ${lk}>${ri.label} ↗</a>`);
+  return `<b>${r.n}</b><br>${r.alt} m • ${s.t}<br>${placesTxt(r,s)}<br><div style="margin-top:6px">${links}</div>`;
+}
+function render(){
+  const rows=filtered();
+  $('list').innerHTML=rows.map(({r,s})=>cardHTML(r,s)).join('')||'<p class="p-4 text-sm">Aucun refuge ne correspond à ces filtres.</p>';
+  layer.clearLayers();
+  rows.forEach(({r,s})=>L.marker([r.la,r.ln],{icon:L.divIcon({className:'',iconSize:[30,30],html:`<div class="pin" style="background:${s.c};width:30px;height:30px">${s.k==='rouge'?0:(s.free||'?')}</div>`}),title:r.n})
+   .bindPopup(popupHTML(r,s)).addTo(layer));
+}
+['date','massif','gest','q'].forEach(i=>$(i).oninput=render);
+$('list').onclick=e=>{const c=e.target.dataset.c;if(c){showMap();const [a,b]=c.split(',').map(Number);map.setView([a,b],12)}};
+const ACT='flex-1 p-2 font-semibold border-b-2 border-slate-900',OFF='flex-1 p-2 border-b-2';
+function showMap(){if(innerWidth<1024){$('mapw').classList.remove('hidden');$('list').classList.add('hidden');$('tm').className=ACT;$('tl').className=OFF;setTimeout(()=>map.invalidateSize(),50)}}
+$('tm').onclick=showMap;
+$('tl').onclick=()=>{$('mapw').classList.add('hidden');$('list').classList.remove('hidden');$('tl').className=ACT;$('tm').className=OFF};
+addEventListener('resize',()=>{map.invalidateSize();if(innerWidth>=1024){$('list').classList.remove('hidden')}});
+render();
+setTimeout(()=>map.invalidateSize(),300);
+</script>
+</body>
+</html>
